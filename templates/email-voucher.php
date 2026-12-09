@@ -70,7 +70,7 @@ $linhas = array(
 		<tr><td align="center" style="padding:20px 28px 8px;">
 			<?php if ( $ctx['qr_src'] && 'email-sem-qr' !== $ctx['modo'] ) : ?>
 				<img src="<?php echo 'email' === $ctx['modo'] ? 'cid:cortesias-qrcode' : esc_attr( $ctx['qr_src'] ); ?>" alt="QR Code de acesso" width="220" height="220" style="display:block;margin:0 auto;width:220px;height:220px;border:0;">
-				<div style="font-size:12px;color:#6b7280;margin-top:8px;">QR Code de acesso (CPF do participante)</div>
+				<div style="font-size:12px;color:#6b7280;margin-top:8px;">QR Code de acesso</div>
 			<?php else : ?>
 				<div style="font-size:15px;color:#111827;border:2px dashed #9ca3af;border-radius:6px;padding:16px;">Apresente o CPF <strong><?php echo esc_html( $ctx['cpf_texto'] ); ?></strong> na portaria.</div>
 			<?php endif; ?>

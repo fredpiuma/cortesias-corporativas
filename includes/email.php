@@ -5,7 +5,7 @@ defined( 'ABSPATH' ) || exit;
 function cortesias_voucher_contexto( $inscricao, $modo = 'email' ) {
 	$evento = cortesias_evento( $inscricao->evento_id );
 	$cupom  = cortesias_cupom( $inscricao->cupom_id );
-	$cpf_qr = cortesias_cpf_para_totem( $inscricao->cpf );
+	$cpf_qr = cortesias_qr_conteudo( $inscricao->cpf, $cupom ? $cupom->codigo : '' );
 
 	return array(
 		'inscricao'  => $inscricao,
@@ -39,7 +39,8 @@ function cortesias_enviar_voucher( $inscricao ) {
 		return false;
 	}
 
-	$png     = cortesias_qr_png( cortesias_cpf_para_totem( $inscricao->cpf ) );
+	$cupom   = cortesias_cupom( $inscricao->cupom_id );
+	$png     = cortesias_qr_png( cortesias_qr_conteudo( $inscricao->cpf, $cupom ? $cupom->codigo : '' ) );
 	$assunto = str_replace( '{evento}', $evento->nome, cortesias_opcao( 'assunto' ) );
 	$html    = cortesias_voucher_html( $inscricao, $png ? 'email' : 'email-sem-qr' );
 

@@ -28,7 +28,8 @@ function cortesias_sanear_opcoes( $in ) {
 	$in = is_array( $in ) ? $in : array();
 	$p  = cortesias_opcoes_padrao();
 	return array(
-		'formato_cpf' => isset( $in['formato_cpf'] ) && 'formatado' === $in['formato_cpf'] ? 'formatado' : 'numeros',
+		'conteudo_qr'  => isset( $in['conteudo_qr'] ) && isset( cortesias_conteudos_qr()[ $in['conteudo_qr'] ] ) ? $in['conteudo_qr'] : $p['conteudo_qr'],
+		'separador_qr' => isset( $in['separador_qr'] ) && '' !== trim( $in['separador_qr'] ) ? mb_substr( preg_replace( '/[\r\n\s]/', '', wp_unslash( $in['separador_qr'] ) ), 0, 3 ) : $p['separador_qr'],
 		'assunto'     => isset( $in['assunto'] ) && '' !== trim( $in['assunto'] ) ? sanitize_text_field( $in['assunto'] ) : $p['assunto'],
 		'logo_url'    => isset( $in['logo_url'] ) ? esc_url_raw( $in['logo_url'] ) : '',
 		'instrucoes'  => isset( $in['instrucoes'] ) ? sanitize_textarea_field( $in['instrucoes'] ) : $p['instrucoes'],
@@ -46,10 +47,14 @@ function cortesias_tela_configuracoes() {
 		<form method="post" action="options.php">
 			<?php settings_fields( 'cortesias_opcoes_grupo' ); ?>
 			<table class="form-table" role="presentation">
-				<tr><th>Formato do CPF no QR Code e na exportação</th><td>
-					<label><input type="radio" name="cortesias_opcoes[formato_cpf]" value="numeros" <?php checked( $o['formato_cpf'], 'numeros' ); ?>> Só números (12345678900)</label><br>
-					<label><input type="radio" name="cortesias_opcoes[formato_cpf]" value="formatado" <?php checked( $o['formato_cpf'], 'formatado' ); ?>> Formatado (123.456.789-00)</label>
-					<p class="description">O mesmo formato vale para o QR do voucher e para a coluna CPF da planilha do totem. Se mudar depois de enviar vouchers, os QR Codes já enviados continuam no formato antigo.</p></td></tr>
+				<tr><th>Conteúdo do QR Code</th><td>
+					<?php foreach ( cortesias_conteudos_qr() as $valor => $rotulo ) : ?>
+						<label><input type="radio" name="cortesias_opcoes[conteudo_qr]" value="<?php echo esc_attr( $valor ); ?>" <?php checked( $o['conteudo_qr'], $valor ); ?>> <?php echo esc_html( $rotulo ); ?></label><br>
+					<?php endforeach; ?>
+					<p class="description">A coluna CPF da planilha do totem segue a máscara escolhida (nas opções só com o cupom, sai sem máscara) e a coluna Código do Cupom sempre acompanha. Se mudar depois de enviar vouchers, os QR Codes já enviados continuam com o conteúdo antigo.</p></td></tr>
+				<tr><th><label for="cortesias-sep">Separador cupom + CPF</label></th><td>
+					<input type="text" id="cortesias-sep" name="cortesias_opcoes[separador_qr]" value="<?php echo esc_attr( $o['separador_qr'] ); ?>" size="3" maxlength="3">
+					<p class="description">Usado só nas opções "cupom + CPF". Ex.: <code>BRAD2KLU9X|12345678900</code>.</p></td></tr>
 				<tr><th><label for="cortesias-assunto">Assunto do e-mail</label></th><td>
 					<input type="text" class="large-text" id="cortesias-assunto" name="cortesias_opcoes[assunto]" value="<?php echo esc_attr( $o['assunto'] ); ?>">
 					<p class="description">Use <code>{evento}</code> para o nome do evento.</p></td></tr>

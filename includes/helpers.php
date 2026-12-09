@@ -5,7 +5,9 @@ defined( 'ABSPATH' ) || exit;
 
 function cortesias_opcoes_padrao() {
 	return array(
-		'formato_cpf'  => 'numeros', // numeros | formatado
+		// O que vai dentro do QR Code: cpf_numeros | cpf_formatado | cupom | cupom_cpf_formatado | cupom_cpf_numeros
+		'conteudo_qr'  => 'cpf_numeros',
+		'separador_qr' => '|',
 		'assunto'      => 'Seu voucher de cortesia - {evento}',
 		'logo_url'     => '',
 		'instrucoes'   => 'Apresente o QR Code na portaria do evento, no celular ou impresso. Leve um documento com foto.',
@@ -14,7 +16,12 @@ function cortesias_opcoes_padrao() {
 
 function cortesias_opcoes() {
 	$salvas = get_option( 'cortesias_opcoes', array() );
-	return wp_parse_args( is_array( $salvas ) ? $salvas : array(), cortesias_opcoes_padrao() );
+	$salvas = is_array( $salvas ) ? $salvas : array();
+	// Versão 1.0.0 guardava só o formato do CPF.
+	if ( ! isset( $salvas['conteudo_qr'] ) && isset( $salvas['formato_cpf'] ) ) {
+		$salvas['conteudo_qr'] = 'formatado' === $salvas['formato_cpf'] ? 'cpf_formatado' : 'cpf_numeros';
+	}
+	return wp_parse_args( $salvas, cortesias_opcoes_padrao() );
 }
 
 function cortesias_opcao( $chave ) {
@@ -54,11 +61,37 @@ function cortesias_cpf_formatar( $cpf ) {
 	return substr( $cpf, 0, 3 ) . '.' . substr( $cpf, 3, 3 ) . '.' . substr( $cpf, 6, 3 ) . '-' . substr( $cpf, 9, 2 );
 }
 
-/** Única fonte do CPF usado no QR Code e na exportação do totem. */
+function cortesias_conteudos_qr() {
+	return array(
+		'cpf_numeros'         => 'CPF sem máscara (12345678900)',
+		'cpf_formatado'       => 'CPF com máscara (123.456.789-00)',
+		'cupom'               => 'Código do cupom (BRAD2KLU9X)',
+		'cupom_cpf_numeros'   => 'Código do cupom + CPF sem máscara',
+		'cupom_cpf_formatado' => 'Código do cupom + CPF com máscara',
+	);
+}
+
+/** CPF com máscara? Vale para o QR Code e para a coluna CPF da exportação do totem. */
+function cortesias_cpf_com_mascara() {
+	return false !== strpos( cortesias_opcao( 'conteudo_qr' ), 'formatado' );
+}
+
+/** CPF no formato escolhido (coluna CPF da exportação e texto do voucher no QR). */
 function cortesias_cpf_para_totem( $cpf ) {
-	return 'formatado' === cortesias_opcao( 'formato_cpf' )
-		? cortesias_cpf_formatar( $cpf )
-		: cortesias_somente_digitos( $cpf );
+	return cortesias_cpf_com_mascara() ? cortesias_cpf_formatar( $cpf ) : cortesias_somente_digitos( $cpf );
+}
+
+/** Texto gravado no QR Code, conforme a opção escolhida. Única fonte do conteúdo do QR. */
+function cortesias_qr_conteudo( $cpf, $codigo ) {
+	$tipo = cortesias_opcao( 'conteudo_qr' );
+	$cod  = cortesias_normalizar_codigo( $codigo );
+	if ( 'cupom' === $tipo ) {
+		return $cod;
+	}
+	if ( 0 === strpos( $tipo, 'cupom_cpf' ) ) {
+		return $cod . cortesias_opcao( 'separador_qr' ) . cortesias_cpf_para_totem( $cpf );
+	}
+	return cortesias_cpf_para_totem( $cpf );
 }
 
 /* ---------- Telefone ---------- */

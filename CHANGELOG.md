@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.1.0] - 2026-12-09
+
+- Novas opções para o conteúdo do QR Code, além do CPF com e sem máscara: só o código do cupom, cupom + CPF com máscara e cupom + CPF sem máscara. Nas opções com cupom e CPF o separador é configurável (padrão `|`).
+- A opção antiga de formato do CPF é migrada sozinha para o novo campo.
+
 ## [1.0.0] - 2026-12-09
 
 - Primeira versão.

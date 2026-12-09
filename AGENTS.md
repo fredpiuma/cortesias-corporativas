@@ -6,7 +6,7 @@ Plugin WordPress para cortesias de eventos (Security Leaders): gera cupons de gr
 
 - Tabelas próprias `{prefix}sl_eventos`, `sl_cupons`, `sl_inscricoes` (criadas com `dbDelta` em `includes/install.php`; `CORTESIAS_DB_VERSION` dispara o upgrade).
 - `includes/dados.php`: regras de negócio. `cortesias_registrar_inscricao()` trava a linha do evento com `SELECT ... FOR UPDATE` e faz `UPDATE ... WHERE status='disponivel'` condicional; não mexa nisso sem repetir o teste de concorrência.
-- `cortesias_cpf_para_totem()` é a única fonte do CPF no QR Code e na exportação (formato configurável).
+- `cortesias_qr_conteudo()` é a única fonte do texto do QR Code (opção `conteudo_qr`: CPF, cupom ou cupom + CPF); `cortesias_cpf_para_totem()` formata a coluna CPF da exportação com a mesma máscara.
 - O QR Code vai embutido no e-mail por CID (`phpmailer_init`), não em base64: Gmail e Outlook bloqueiam `data:`.
 - QR Code: `chillerlan/php-qrcode` 5.x em `vendor/` (commitado; PHP 7.4+, por isso `config.platform.php = 7.4.33` no composer.json). Não use sintaxe PHP 8+ (match, argumentos nomeados, union types).
 - Admin: `includes/admin/` (capability `gerenciar_cortesias`, dada ao administrator na ativação). Ações passam por `admin-post.php` com nonce.
