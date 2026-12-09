@@ -63,6 +63,33 @@ add_action(
 	}
 );
 
+/* ---------- Volta para a lista de cupons ---------- */
+
+/**
+ * URL da lista de cupons com filtros, ordem e página. As ações voltam por aqui e não pelo Referer:
+ * com Referrer-Policy strict-origin o navegador manda só a home como Referer.
+ */
+function cortesias_url_lista( array $args = array() ) {
+	$permitidos = array( 'evento_id', 'empresa_id', 'status', 's', 'lote', 'orderby', 'order', 'paged' );
+	$q          = array( 'page' => 'cortesias' );
+	foreach ( $permitidos as $k ) {
+		if ( isset( $args[ $k ] ) && '' !== $args[ $k ] && 0 !== $args[ $k ] && '0' !== $args[ $k ] ) {
+			$q[ $k ] = $args[ $k ];
+		}
+	}
+	return add_query_arg( $q, admin_url( 'admin.php' ) );
+}
+
+/** Aceita a URL de volta só se ela for da lista de cupons deste admin; senão, a lista sem filtros. */
+function cortesias_url_volta( $valor ) {
+	$padrao = admin_url( 'admin.php?page=cortesias' );
+	$valor  = is_string( $valor ) ? esc_url_raw( wp_unslash( $valor ) ) : '';
+	if ( '' === $valor || 0 !== strpos( $valor, $padrao ) ) {
+		return $padrao;
+	}
+	return wp_validate_redirect( $valor, $padrao );
+}
+
 /* ---------- Permissão + nonce ---------- */
 
 function cortesias_autorizar( $nonce_action ) {
@@ -178,7 +205,7 @@ add_action(
 		$id   = isset( $_GET['id'] ) ? (int) $_GET['id'] : 0;
 		$acao = isset( $_GET['acao'] ) ? sanitize_key( wp_unslash( $_GET['acao'] ) ) : '';
 		cortesias_autorizar( 'cortesias_cupom_' . $acao . '_' . $id );
-		$volta = wp_get_referer() ? wp_get_referer() : admin_url( 'admin.php?page=cortesias' );
+		$volta = cortesias_url_volta( isset( $_GET['volta'] ) ? $_GET['volta'] : '' ); // phpcs:ignore
 
 		switch ( $acao ) {
 			case 'devolver':
@@ -192,7 +219,8 @@ add_action(
 				cortesias_voltar( $volta, cortesias_cupons_definir_status( array( $id ), 'disponivel' ) ? 'Cupom reativado.' : 'Este cupom não está desativado.', 'success' );
 				break;
 			case 'excluir':
-				cortesias_voltar( $volta, cortesias_cupons_excluir( array( $id ) ) ? 'Cupom excluído.' : 'Cupons já utilizados não podem ser excluídos.', 'success' );
+				$ok = cortesias_cupons_excluir( array( $id ) );
+				cortesias_voltar( $volta, $ok ? 'Cupom excluído.' : 'Cupons utilizados (com inscrição confirmada) não podem ser excluídos. Devolva o cupom antes.', $ok ? 'success' : 'error' );
 				break;
 			case 'reenviar':
 				$i = cortesias_inscricao_confirmada_do_cupom( $id );
@@ -220,14 +248,14 @@ function cortesias_processar_acao_em_massa() {
 
 	$acao = isset( $_POST['action'] ) && '-1' !== $_POST['action'] ? sanitize_key( wp_unslash( $_POST['action'] ) ) : ( isset( $_POST['action2'] ) ? sanitize_key( wp_unslash( $_POST['action2'] ) ) : '' );
 	$ids  = array_map( 'intval', (array) wp_unslash( $_POST['cupom'] ) );
-	$volta = wp_get_referer() ? wp_get_referer() : admin_url( 'admin.php?page=cortesias' );
+	$volta = cortesias_url_volta( isset( $_POST['volta'] ) ? $_POST['volta'] : '' ); // phpcs:ignore
 
 	if ( 'desativar' === $acao ) {
 		cortesias_voltar( $volta, cortesias_cupons_definir_status( $ids, 'desativado' ) . ' cupom(ns) desativado(s).' );
 	} elseif ( 'reativar' === $acao ) {
 		cortesias_voltar( $volta, cortesias_cupons_definir_status( $ids, 'disponivel' ) . ' cupom(ns) reativado(s).' );
 	} elseif ( 'excluir' === $acao ) {
-		cortesias_voltar( $volta, cortesias_cupons_excluir( $ids ) . ' cupom(ns) excluído(s). Cupons utilizados não são excluídos.' );
+		cortesias_voltar( $volta, cortesias_cupons_excluir( $ids ) . ' cupom(ns) excluído(s). Cupons utilizados (com inscrição confirmada) não são excluídos: devolva-os antes.' );
 	}
 	cortesias_voltar( $volta );
 }

@@ -331,7 +331,11 @@ function cortesias_cupons_definir_status( array $ids, $novo ) {
 	return (int) $wpdb->rows_affected;
 }
 
-/** Exclui cupons que nunca foram usados. Retorna quantos foram excluídos. */
+/**
+ * Exclui cupons sem inscrição confirmada (disponíveis, desativados e devolvidos).
+ * As inscrições canceladas desses cupons (devolvidos) são apagadas junto.
+ * Retorna quantos cupons foram excluídos.
+ */
 function cortesias_cupons_excluir( array $ids ) {
 	global $wpdb;
 	$ids = array_filter( array_map( 'intval', $ids ) );
@@ -341,8 +345,14 @@ function cortesias_cupons_excluir( array $ids ) {
 	$marcas = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
 	$c      = cortesias_tabela( 'cupons' );
 	$i      = cortesias_tabela( 'inscricoes' );
+
+	$wpdb->query( 'START TRANSACTION' );
+	// Só inscrições canceladas de cupons que não estão utilizados; a confirmada nunca é apagada.
+	$wpdb->query( $wpdb->prepare( "DELETE i FROM {$i} i JOIN {$c} c ON c.id = i.cupom_id WHERE i.status = 'cancelado' AND c.status <> 'utilizado' AND c.id IN ({$marcas})", $ids ) ); // phpcs:ignore
 	$wpdb->query( $wpdb->prepare( "DELETE FROM {$c} WHERE status <> 'utilizado' AND id IN ({$marcas}) AND NOT EXISTS (SELECT 1 FROM {$i} WHERE {$i}.cupom_id = {$c}.id)", $ids ) ); // phpcs:ignore
-	return (int) $wpdb->rows_affected;
+	$excluidos = (int) $wpdb->rows_affected;
+	$wpdb->query( 'COMMIT' );
+	return $excluidos;
 }
 
 /* =====================================================================

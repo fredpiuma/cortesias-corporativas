@@ -60,6 +60,7 @@ function cortesias_tela_cupons() {
 		</p>
 
 		<form method="post" action="">
+			<input type="hidden" name="volta" value="<?php echo esc_attr( cortesias_url_lista( array( 'evento_id' => $filtros['evento_id'], 'empresa_id' => $filtros['empresa_id'], 'status' => $filtros['status'], 's' => $filtros['busca'], 'lote' => $filtros['lote'], 'orderby' => isset( $_GET['orderby'] ) ? sanitize_text_field( wp_unslash( $_GET['orderby'] ) ) : '', 'order' => isset( $_GET['order'] ) ? sanitize_key( wp_unslash( $_GET['order'] ) ) : '', 'paged' => $tabela->get_pagenum() > 1 ? $tabela->get_pagenum() : '' ) ) ); // phpcs:ignore ?>">
 			<?php $tabela->display(); ?>
 		</form>
 	</div>

@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.2.1] - 2026-12-09
+
+- Corrigido: ao clicar em Devolver, Desativar, Reativar ou Excluir na lista de cupons, o painel mandava para a página inicial do site em servidores que não enviam o endereço completo da página anterior (cabeçalho `Referrer-Policy`). Agora a ação volta para a própria lista, mantendo filtros, ordem e página, e mostra o aviso.
+- Corrigido: um cupom devolvido não podia ser excluído. Agora ele pode, e a inscrição cancelada dele é apagada junto. Cupons com inscrição confirmada continuam protegidos (devolva antes de excluir) e a mensagem explica isso.
+
 ## [1.2.0] - 2026-12-09
 
 - Novo cadastro de empresas (**Cortesias → Empresas**), com nome e prefixo dos cupons.
