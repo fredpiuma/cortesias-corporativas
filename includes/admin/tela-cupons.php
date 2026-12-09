@@ -13,7 +13,7 @@ function cortesias_tela_cupons() {
 
 	$eventos  = cortesias_eventos();
 	$empresas = cortesias_empresas();
-	$args_exp = array_filter( array( 'evento_id' => $filtros['evento_id'], 'empresa' => $filtros['empresa'], 'status' => $filtros['status'], 's' => $filtros['busca'] ) );
+	$args_exp = array_filter( array( 'evento_id' => $filtros['evento_id'], 'empresa_id' => $filtros['empresa_id'], 'status' => $filtros['status'], 's' => $filtros['busca'] ) );
 	?>
 	<div class="wrap">
 		<h1 class="wp-heading-inline">Cupons</h1>
@@ -28,10 +28,10 @@ function cortesias_tela_cupons() {
 					<option value="<?php echo (int) $e->id; ?>" <?php selected( $filtros['evento_id'], (int) $e->id ); ?>><?php echo esc_html( $e->nome ); ?></option>
 				<?php endforeach; ?>
 			</select>
-			<select name="empresa">
+			<select name="empresa_id">
 				<option value="">Todas as empresas</option>
-				<?php foreach ( $empresas as $n ) : ?>
-					<option value="<?php echo esc_attr( $n ); ?>" <?php selected( $filtros['empresa'], $n ); ?>><?php echo esc_html( $n ); ?></option>
+				<?php foreach ( $empresas as $m ) : ?>
+					<option value="<?php echo (int) $m->id; ?>" <?php selected( $filtros['empresa_id'], (int) $m->id ); ?>><?php echo esc_html( $m->nome ); ?></option>
 				<?php endforeach; ?>
 			</select>
 			<select name="status">

@@ -1,9 +1,9 @@
 <?php
-/** Formulário de inscrição. Variáveis: $evento_id, $politica, $cupom, $sig, $url. */
+/** Formulário de inscrição. Variáveis: $evento_id, $politica, $cupom, $sig, $url, $url_cupom. */
 defined( 'ABSPATH' ) || exit;
 ?>
 <div class="cortesias-wrap">
-	<form class="cortesias-form" method="post" novalidate data-url="<?php echo esc_url( $url ); ?>" data-evento="<?php echo (int) $evento_id; ?>" data-sig="<?php echo esc_attr( $sig ); ?>" data-lgpd="<?php echo $politica ? '1' : '0'; ?>">
+	<form class="cortesias-form" method="post" novalidate data-url="<?php echo esc_url( $url ); ?>" data-url-cupom="<?php echo esc_url( $url_cupom ); ?>" data-evento="<?php echo (int) $evento_id; ?>" data-sig="<?php echo esc_attr( $sig ); ?>" data-lgpd="<?php echo $politica ? '1' : '0'; ?>">
 		<div class="cortesias-campo" data-campo="cupom">
 			<label for="cortesias-cupom">Cupom de gratuidade</label>
 			<input type="text" id="cortesias-cupom" name="cupom" value="<?php echo esc_attr( $cupom ); ?>" autocomplete="off" autocapitalize="characters" required>
@@ -31,7 +31,7 @@ defined( 'ABSPATH' ) || exit;
 		</div>
 		<div class="cortesias-campo" data-campo="empresa">
 			<label for="cortesias-empresa">Empresa</label>
-			<input type="text" id="cortesias-empresa" name="empresa" autocomplete="organization" required>
+			<input type="text" id="cortesias-empresa" name="empresa" placeholder="Preenchida ao informar o cupom" readonly tabindex="-1">
 			<span class="cortesias-erro" role="alert"></span>
 		</div>
 		<div class="cortesias-campo" data-campo="telefone">

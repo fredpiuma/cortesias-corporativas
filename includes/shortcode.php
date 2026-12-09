@@ -22,6 +22,7 @@ function cortesias_shortcode( $atts ) {
 	$cupom = isset( $_GET['cupom'] ) ? cortesias_normalizar_codigo( wp_unslash( $_GET['cupom'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
 	$sig   = cortesias_assinar( $evento_id, (bool) $politica );
 	$url   = esc_url_raw( rest_url( 'cortesias/v1/inscricao' ) );
+	$url_cupom = esc_url_raw( rest_url( 'cortesias/v1/cupom' ) );
 
 	ob_start();
 	include CORTESIAS_DIR . 'templates/formulario.php';

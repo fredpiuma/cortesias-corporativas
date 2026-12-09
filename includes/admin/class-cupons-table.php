@@ -19,7 +19,7 @@ class Cortesias_Cupons_Table extends WP_List_Table {
 		return array(
 			'cb'            => '<input type="checkbox">',
 			'codigo'        => 'Cupom',
-			'empresa_nick'  => 'Empresa',
+			'empresa_nome'  => 'Empresa',
 			'evento_nome'   => 'Evento',
 			'status'        => 'Status',
 			'participante'  => 'Participante',
@@ -30,7 +30,7 @@ class Cortesias_Cupons_Table extends WP_List_Table {
 	protected function get_sortable_columns() {
 		return array(
 			'codigo'       => array( 'c.codigo', false ),
-			'empresa_nick' => array( 'c.empresa_nick', false ),
+			'empresa_nome' => array( 'emp.nome', false ),
 			'evento_nome'  => array( 'e.nome', false ),
 			'status'       => array( 'c.status', false ),
 			'participante' => array( 'i.nome', false ),

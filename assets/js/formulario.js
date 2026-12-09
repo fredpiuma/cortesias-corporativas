@@ -60,7 +60,62 @@
 		form.elements.telefone.addEventListener('input', function (e) { e.target.value = mascaraTelefone(e.target.value); });
 		form.elements.cupom.addEventListener('input', function (e) {
 			e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+			// Cupom mudou: a empresa mostrada deixa de valer até a nova consulta.
+			ultimoConsultado = '';
+			form.elements.empresa.value = '';
+			limparCupom();
 		});
+
+		// Consulta o cupom (empresa) ao sair do campo, colar ou abrir a página com ?cupom=.
+		// Não é a cada tecla, para não gastar o limite de tentativas inválidas.
+		var ultimoConsultado = '';
+		var consultaId = 0;
+
+		function limparCupom() {
+			var c = campo('cupom');
+			c.classList.remove('tem-erro');
+			c.querySelector('.cortesias-erro').textContent = '';
+		}
+
+		function consultarCupom() {
+			var f = form.elements, codigo = f.cupom.value.trim();
+			if (!codigo || codigo === ultimoConsultado || !form.dataset.urlCupom) { return; }
+			ultimoConsultado = codigo;
+			var minha = ++consultaId;
+			limparCupom();
+			f.empresa.value = '';
+			f.empresa.placeholder = 'Consultando o cupom...';
+
+			fetch(form.dataset.urlCupom, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+				body: JSON.stringify({ cupom: codigo, evento: form.dataset.evento, lgpd_exigida: form.dataset.lgpd === '1', sig: form.dataset.sig }),
+				credentials: 'omit'
+			}).then(function (r) {
+				return r.json().catch(function () { return {}; }).then(function (j) { return { status: r.status, json: j }; });
+			}).then(function (res) {
+				if (minha !== consultaId) { return; } // resposta de um cupom anterior
+				var j = res.json || {};
+				f.empresa.placeholder = 'Preenchida ao informar o cupom';
+				if (res.status >= 200 && res.status < 300 && j.ok) {
+					f.empresa.value = j.empresa || '';
+					if (j.aviso) { erro('cupom', j.aviso); }
+					return;
+				}
+				ultimoConsultado = '';
+				erro('cupom', j.message || 'Não foi possível consultar o cupom.');
+			}).catch(function () {
+				if (minha !== consultaId) { return; }
+				ultimoConsultado = '';
+				f.empresa.placeholder = 'Preenchida ao informar o cupom';
+				// Sem rede: segue sem a consulta; o envio valida o cupom de novo.
+			});
+		}
+
+		form.elements.cupom.addEventListener('change', consultarCupom);
+		form.elements.cupom.addEventListener('blur', consultarCupom);
+		form.elements.cupom.addEventListener('paste', function () { setTimeout(consultarCupom, 0); });
+		consultarCupom();
 
 		function validar() {
 			var f = form.elements, ok = true, nome = f.nome.value.trim();
@@ -70,7 +125,6 @@
 			if (!cpfValido(f.cpf.value)) { falha('cpf', 'CPF inválido.'); }
 			if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.value.trim())) { falha('email', 'Informe um e-mail válido.'); }
 			if (!f.cargo.value.trim()) { falha('cargo', 'Informe o cargo.'); }
-			if (!f.empresa.value.trim()) { falha('empresa', 'Informe a empresa.'); }
 			var tel = digitos(f.telefone.value);
 			if (tel.length < 10 || tel.length > 11) { falha('telefone', 'Informe um telefone com DDD.'); }
 			if (form.dataset.lgpd === '1' && !(f.lgpd && f.lgpd.checked)) { falha('lgpd', 'É necessário aceitar a política de privacidade.'); }
@@ -89,7 +143,7 @@
 			var f = form.elements;
 			var corpo = {
 				cupom: f.cupom.value, nome: f.nome.value, cpf: f.cpf.value, email: f.email.value,
-				cargo: f.cargo.value, empresa: f.empresa.value, telefone: f.telefone.value,
+				cargo: f.cargo.value, telefone: f.telefone.value,
 				lgpd: f.lgpd && f.lgpd.checked ? '1' : '',
 				website: f.website.value,
 				evento: form.dataset.evento, lgpd_exigida: form.dataset.lgpd === '1', sig: form.dataset.sig

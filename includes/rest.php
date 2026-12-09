@@ -14,12 +14,42 @@ add_action(
 				'permission_callback' => '__return_true',
 			)
 		);
+
+		// Consulta o cupom ao digitá-lo: devolve a empresa para o formulário.
+		register_rest_route(
+			'cortesias/v1',
+			'/cupom',
+			array(
+				'methods'             => 'POST',
+				'callback'            => 'cortesias_rest_cupom',
+				'permission_callback' => '__return_true',
+			)
+		);
 	}
 );
 
 /** Assinatura dos parâmetros do shortcode, para o cliente não trocar o evento nem o aceite LGPD. */
 function cortesias_assinar( $evento_id, $lgpd ) {
 	return wp_hash( (int) $evento_id . '|' . ( $lgpd ? 1 : 0 ), 'auth' );
+}
+
+function cortesias_rest_cupom( WP_REST_Request $req ) {
+	$p = $req->get_json_params();
+	if ( ! is_array( $p ) ) {
+		$p = $req->get_body_params();
+	}
+	$evento_fixo  = isset( $p['evento'] ) ? (int) $p['evento'] : 0;
+	$lgpd_exigida = ! empty( $p['lgpd_exigida'] );
+	$sig          = isset( $p['sig'] ) ? (string) $p['sig'] : '';
+	if ( ! hash_equals( cortesias_assinar( $evento_fixo, $lgpd_exigida ), $sig ) ) {
+		return new WP_Error( 'cortesias_sig', 'Formulário expirado. Recarregue a página e tente de novo.', array( 'status' => 400 ) );
+	}
+
+	$r = cortesias_consultar_cupom( isset( $p['cupom'] ) && is_scalar( $p['cupom'] ) ? (string) $p['cupom'] : '', $evento_fixo );
+	if ( is_wp_error( $r ) ) {
+		return $r;
+	}
+	return rest_ensure_response( array( 'ok' => true, 'empresa' => $r['empresa'], 'aviso' => $r['aviso'] ) );
 }
 
 function cortesias_rest_inscricao( WP_REST_Request $req ) {
@@ -40,7 +70,7 @@ function cortesias_rest_inscricao( WP_REST_Request $req ) {
 		return rest_ensure_response( array( 'ok' => true, 'mensagem' => 'Inscrição recebida.' ) );
 	}
 
-	$campos = array( 'cupom', 'nome', 'cpf', 'email', 'cargo', 'empresa', 'telefone', 'lgpd' );
+	$campos = array( 'cupom', 'nome', 'cpf', 'email', 'cargo', 'telefone', 'lgpd' );
 	$dados  = array();
 	foreach ( $campos as $c ) {
 		$dados[ $c ] = isset( $p[ $c ] ) && is_scalar( $p[ $c ] ) ? (string) $p[ $c ] : '';

@@ -137,17 +137,24 @@ add_action(
 		$filtros = cortesias_filtros_da_requisicao( $_GET ); // phpcs:ignore
 		$linhas  = array();
 		foreach ( cortesias_cupons_listar( $filtros ) as $c ) {
-			$linhas[] = array( $c->codigo, $c->empresa_nick, $c->evento_nome, cortesias_status_rotulo( $c->status ), cortesias_data_br( $c->criado_em ) );
+			$linhas[] = array( $c->codigo, $c->empresa_nome, $c->evento_nome, cortesias_status_rotulo( $c->status ), cortesias_data_br( $c->criado_em ) );
 		}
 		cortesias_enviar_csv( 'cupons-' . gmdate( 'Ymd-His' ) . '.csv', array( 'Código', 'Empresa', 'Evento', 'Status', 'Criado em' ), $linhas );
 	}
 );
 
-/** Lê e saneia os filtros (evento_id, empresa, status, lote, s). */
+/** Lê e saneia os filtros (evento_id, empresa_id, status, lote, s). */
 function cortesias_filtros_da_requisicao( $src ) {
+	$empresa_id = isset( $src['empresa_id'] ) ? (int) $src['empresa_id'] : 0;
+	// Links antigos (versão 1.1.x) filtravam pelo prefixo: ?empresa=BRAD.
+	if ( ! $empresa_id && ! empty( $src['empresa'] ) ) {
+		global $wpdb;
+		$nick       = cortesias_normalizar_nick( wp_unslash( $src['empresa'] ) );
+		$empresa_id = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT empresa_id FROM ' . cortesias_tabela( 'cupons' ) . ' WHERE empresa_nick = %s AND empresa_id > 0 LIMIT 1', $nick ) ); // phpcs:ignore
+	}
 	return array(
-		'evento_id' => isset( $src['evento_id'] ) ? (int) $src['evento_id'] : 0,
-		'empresa'   => isset( $src['empresa'] ) ? cortesias_normalizar_nick( wp_unslash( $src['empresa'] ) ) : '',
+		'evento_id'  => isset( $src['evento_id'] ) ? (int) $src['evento_id'] : 0,
+		'empresa_id' => $empresa_id,
 		'status'    => isset( $src['status'] ) ? sanitize_key( wp_unslash( $src['status'] ) ) : '',
 		'lote'      => isset( $src['lote'] ) ? preg_replace( '/[^0-9]/', '', wp_unslash( $src['lote'] ) ) : '',
 		'busca'     => isset( $src['s'] ) ? trim( sanitize_text_field( wp_unslash( $src['s'] ) ) ) : '',

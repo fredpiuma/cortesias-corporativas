@@ -14,6 +14,16 @@ function cortesias_create_tables() {
 	$ev      = cortesias_tabela( 'eventos' );
 	$cu      = cortesias_tabela( 'cupons' );
 	$in      = cortesias_tabela( 'inscricoes' );
+	$em      = cortesias_tabela( 'empresas' );
+
+	dbDelta( "CREATE TABLE {$em} (
+  id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  nome VARCHAR(190) NOT NULL,
+  prefixo VARCHAR(10) NOT NULL,
+  criado_em DATETIME NOT NULL,
+  PRIMARY KEY  (id),
+  UNIQUE KEY prefixo (prefixo)
+) {$charset};" );
 
 	dbDelta( "CREATE TABLE {$ev} (
   id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -28,6 +38,7 @@ function cortesias_create_tables() {
 	dbDelta( "CREATE TABLE {$cu} (
   id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
   evento_id BIGINT(20) UNSIGNED NOT NULL,
+  empresa_id BIGINT(20) UNSIGNED NOT NULL DEFAULT 0,
   empresa_nick VARCHAR(20) NOT NULL,
   codigo VARCHAR(40) NOT NULL,
   status VARCHAR(20) NOT NULL DEFAULT 'disponivel',
@@ -38,6 +49,7 @@ function cortesias_create_tables() {
   UNIQUE KEY codigo (codigo),
   KEY evento_status (evento_id,status),
   KEY empresa_nick (empresa_nick),
+  KEY empresa_id (empresa_id),
   KEY lote (lote)
 ) {$charset};" );
 
@@ -64,7 +76,31 @@ function cortesias_create_tables() {
   KEY evento_cpf (evento_id,cpf)
 ) {$charset};" );
 
+	cortesias_migrar_empresas();
+
 	update_option( 'cortesias_db_version', CORTESIAS_DB_VERSION );
+}
+
+/**
+ * Cria o cadastro de empresas a partir dos prefixos já usados nos cupons (versão 1.2.0).
+ * Idempotente: só mexe em cupons sem empresa_id. O nome começa igual ao prefixo; o admin renomeia depois.
+ */
+function cortesias_migrar_empresas() {
+	global $wpdb;
+	$em = cortesias_tabela( 'empresas' );
+	$cu = cortesias_tabela( 'cupons' );
+
+	$nicks = $wpdb->get_col( "SELECT DISTINCT empresa_nick FROM {$cu} WHERE empresa_id = 0 AND empresa_nick <> ''" ); // phpcs:ignore
+	foreach ( $nicks as $nick ) {
+		$id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$em} WHERE prefixo = %s", $nick ) );
+		if ( ! $id ) {
+			$wpdb->insert( $em, array( 'nome' => $nick, 'prefixo' => $nick, 'criado_em' => current_time( 'mysql' ) ) );
+			$id = (int) $wpdb->insert_id;
+		}
+		if ( $id ) {
+			$wpdb->query( $wpdb->prepare( "UPDATE {$cu} SET empresa_id = %d WHERE empresa_id = 0 AND empresa_nick = %s", $id, $nick ) ); // phpcs:ignore
+		}
+	}
 }
 
 function cortesias_add_cap() {

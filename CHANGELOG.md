@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.2.0] - 2026-12-09
+
+- Novo cadastro de empresas (**Cortesias → Empresas**), com nome e prefixo dos cupons.
+- Ao gerar cupons, você escolhe a empresa cadastrada em vez de digitar o prefixo.
+- O filtro da lista de cupons usa o cadastro da empresa: se o prefixo mudar, os cupons antigos continuam aparecendo (links antigos com `?empresa=PREFIXO` seguem funcionando).
+- O formulário de inscrição não pede mais a empresa: ela aparece sozinha, por consulta ao digitar o cupom (o aviso de cupom usado ou desativado também aparece na hora). A consulta de cupom inexistente conta no mesmo limite de tentativas da inscrição.
+- O voucher e as exportações mostram sempre o nome atual da empresa: renomear no cadastro corrige tudo.
+- Ao atualizar, as empresas são criadas sozinhas a partir dos prefixos já usados, com o nome igual ao prefixo. Renomeie em Cortesias → Empresas.
+
 ## [1.1.0] - 2026-12-09
 
 - Novas opções para o conteúdo do QR Code, além do CPF com e sem máscara: só o código do cupom, cupom + CPF com máscara e cupom + CPF sem máscara. Nas opções com cupom e CPF o separador é configurável (padrão `|`).

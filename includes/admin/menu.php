@@ -1,6 +1,7 @@
 <?php
 defined( 'ABSPATH' ) || exit;
 
+require_once CORTESIAS_DIR . 'includes/admin/tela-empresas.php';
 require_once CORTESIAS_DIR . 'includes/admin/tela-eventos.php';
 require_once CORTESIAS_DIR . 'includes/admin/tela-gerar.php';
 require_once CORTESIAS_DIR . 'includes/admin/tela-cupons.php';
@@ -14,6 +15,7 @@ add_action(
 		$hook = add_menu_page( 'Cortesias Corporativas', 'Cortesias', CORTESIAS_CAP, 'cortesias', 'cortesias_tela_cupons', 'dashicons-tickets-alt', 30 );
 		add_submenu_page( 'cortesias', 'Cupons', 'Cupons', CORTESIAS_CAP, 'cortesias', 'cortesias_tela_cupons' );
 		add_submenu_page( 'cortesias', 'Gerar cupons', 'Gerar cupons', CORTESIAS_CAP, 'cortesias-gerar', 'cortesias_tela_gerar' );
+		add_submenu_page( 'cortesias', 'Empresas', 'Empresas', CORTESIAS_CAP, 'cortesias-empresas', 'cortesias_tela_empresas' );
 		add_submenu_page( 'cortesias', 'Eventos', 'Eventos', CORTESIAS_CAP, 'cortesias-eventos', 'cortesias_tela_eventos' );
 		add_submenu_page( 'cortesias', 'Configurações', 'Configurações', CORTESIAS_CAP, 'cortesias-config', 'cortesias_tela_configuracoes' );
 
@@ -115,6 +117,41 @@ add_action(
 	}
 );
 
+/* ---------- Handlers: empresas ---------- */
+
+add_action(
+	'admin_post_cortesias_empresa_salvar',
+	function () {
+		cortesias_autorizar( 'cortesias_empresa_salvar' );
+		$id  = isset( $_POST['id'] ) ? (int) $_POST['id'] : 0;
+		$res = cortesias_empresa_salvar(
+			$id,
+			isset( $_POST['nome'] ) ? wp_unslash( $_POST['nome'] ) : '',
+			isset( $_POST['prefixo'] ) ? wp_unslash( $_POST['prefixo'] ) : ''
+		);
+		if ( is_wp_error( $res ) ) {
+			cortesias_voltar( admin_url( 'admin.php?page=cortesias-empresas' . ( $id ? '&editar=' . $id : '' ) ), $res->get_error_message(), 'error' );
+		}
+		cortesias_voltar( admin_url( 'admin.php?page=cortesias-empresas' ), $id ? 'Empresa atualizada.' : 'Empresa criada.' );
+	}
+);
+
+add_action(
+	'admin_post_cortesias_empresa_acao',
+	function () {
+		$id   = isset( $_GET['id'] ) ? (int) $_GET['id'] : 0;
+		$acao = isset( $_GET['acao'] ) ? sanitize_key( wp_unslash( $_GET['acao'] ) ) : '';
+		cortesias_autorizar( 'cortesias_empresa_' . $acao . '_' . $id );
+		$volta = admin_url( 'admin.php?page=cortesias-empresas' );
+
+		if ( 'excluir' === $acao ) {
+			$r = cortesias_empresa_excluir( $id );
+			cortesias_voltar( $volta, is_wp_error( $r ) ? $r->get_error_message() : 'Empresa excluída.', is_wp_error( $r ) ? 'error' : 'success' );
+		}
+		cortesias_voltar( $volta );
+	}
+);
+
 /* ---------- Handler: gerar lote ---------- */
 
 add_action(
@@ -123,7 +160,7 @@ add_action(
 		cortesias_autorizar( 'cortesias_gerar' );
 		$r = cortesias_gerar_cupons(
 			isset( $_POST['evento_id'] ) ? (int) $_POST['evento_id'] : 0,
-			isset( $_POST['nick'] ) ? wp_unslash( $_POST['nick'] ) : '',
+			isset( $_POST['empresa_id'] ) ? (int) $_POST['empresa_id'] : 0,
 			isset( $_POST['quantidade'] ) ? (int) $_POST['quantidade'] : 0
 		);
 		if ( is_wp_error( $r ) ) {

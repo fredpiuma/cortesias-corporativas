@@ -1,7 +1,7 @@
 <?php
 /**
  * Voucher: e-mail (CID) e página web.
- * Variáveis: $ctx (inscricao, evento, cupom, cpf_texto, logo_url, instrucoes, link, qr_src, modo).
+ * Variáveis: $ctx (inscricao, evento, cupom, empresa, cpf_texto, logo_url, instrucoes, link, qr_src, modo).
  */
 defined( 'ABSPATH' ) || exit;
 
@@ -15,7 +15,7 @@ $cor  = '#0b2447';
 $linhas = array(
 	'Participante'   => $i->nome,
 	'CPF'            => $ctx['cpf_texto'],
-	'Empresa'        => $i->empresa,
+	'Empresa'        => $ctx['empresa'],
 	'Cargo'          => $i->cargo,
 	'Cupom'          => $ctx['cupom'] ? $ctx['cupom']->codigo : '',
 	'Data da inscrição' => cortesias_data_br( $i->cadastrado_em ),

@@ -78,6 +78,88 @@ function cortesias_evento_excluir( $id ) {
 }
 
 /* =====================================================================
+ * Empresas
+ * ===================================================================== */
+
+function cortesias_empresa( $id ) {
+	global $wpdb;
+	$t = cortesias_tabela( 'empresas' );
+	return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$t} WHERE id = %d", $id ) );
+}
+
+/** Empresas cadastradas, por nome. */
+function cortesias_empresas() {
+	global $wpdb;
+	return $wpdb->get_results( 'SELECT * FROM ' . cortesias_tabela( 'empresas' ) . ' ORDER BY nome' ); // phpcs:ignore
+}
+
+/** Empresas com a contagem de cupons por status. */
+function cortesias_empresas_com_contagens() {
+	global $wpdb;
+	$m = cortesias_tabela( 'empresas' );
+	$c = cortesias_tabela( 'cupons' );
+	return $wpdb->get_results(
+		"SELECT m.*,
+			COUNT(c.id) AS total,
+			SUM(c.status = 'disponivel') AS disponiveis,
+			SUM(c.status = 'utilizado') AS utilizados,
+			SUM(c.status = 'desativado') AS desativados
+		FROM {$m} m LEFT JOIN {$c} c ON c.empresa_id = m.id
+		GROUP BY m.id
+		ORDER BY m.nome"
+	);
+}
+
+/** Cria ou atualiza a empresa. Mudar o prefixo não altera os cupons já gerados. */
+function cortesias_empresa_salvar( $id, $nome, $prefixo ) {
+	global $wpdb;
+	$t       = cortesias_tabela( 'empresas' );
+	$nome    = trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( $nome ) ) );
+	$prefixo = cortesias_normalizar_nick( $prefixo );
+
+	if ( '' === $nome ) {
+		return new WP_Error( 'cortesias_nome', 'Informe o nome da empresa.' );
+	}
+	if ( strlen( $prefixo ) < 2 || strlen( $prefixo ) > 10 ) {
+		return new WP_Error( 'cortesias_prefixo', 'O prefixo deve ter de 2 a 10 letras ou números.' );
+	}
+	$existe = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$t} WHERE prefixo = %s AND id <> %d", $prefixo, (int) $id ) );
+	if ( $existe ) {
+		return new WP_Error( 'cortesias_prefixo', 'Já existe uma empresa com esse prefixo.' );
+	}
+
+	$dados = array(
+		'nome'    => mb_substr( $nome, 0, 190 ),
+		'prefixo' => $prefixo,
+	);
+	if ( $id ) {
+		$wpdb->update( $t, $dados, array( 'id' => (int) $id ) );
+		return (int) $id;
+	}
+	$dados['criado_em'] = current_time( 'mysql' );
+	if ( ! $wpdb->insert( $t, $dados ) ) {
+		return new WP_Error( 'cortesias_prefixo', 'Não foi possível salvar a empresa (prefixo repetido?).' );
+	}
+	return (int) $wpdb->insert_id;
+}
+
+function cortesias_empresa_excluir( $id ) {
+	global $wpdb;
+	$c = cortesias_tabela( 'cupons' );
+	if ( (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$c} WHERE empresa_id = %d", $id ) ) > 0 ) {
+		return new WP_Error( 'cortesias_empresa_cupons', 'Esta empresa já tem cupons e não pode ser excluída.' );
+	}
+	$wpdb->delete( cortesias_tabela( 'empresas' ), array( 'id' => (int) $id ) );
+	return true;
+}
+
+/** Nome da empresa do cupom (cadastro atual); reserva: o prefixo gravado no cupom. */
+function cortesias_cupom_empresa_nome( $cupom ) {
+	$empresa = ! empty( $cupom->empresa_id ) ? cortesias_empresa( $cupom->empresa_id ) : null;
+	return $empresa ? $empresa->nome : $cupom->empresa_nick;
+}
+
+/* =====================================================================
  * Cupons
  * ===================================================================== */
 
@@ -96,18 +178,19 @@ function cortesias_cupom_por_codigo( $codigo ) {
 /**
  * Gera um lote de cupons. Retorna array( 'lote' => id, 'codigos' => [...] ) ou WP_Error.
  */
-function cortesias_gerar_cupons( $evento_id, $nick, $quantidade ) {
+function cortesias_gerar_cupons( $evento_id, $empresa_id, $quantidade ) {
 	global $wpdb;
 	$t      = cortesias_tabela( 'cupons' );
-	$nick   = cortesias_normalizar_nick( $nick );
-	$quant  = (int) $quantidade;
-	$evento = cortesias_evento( $evento_id );
+	$quant   = (int) $quantidade;
+	$evento  = cortesias_evento( $evento_id );
+	$empresa = cortesias_empresa( $empresa_id );
+	$nick    = $empresa ? $empresa->prefixo : '';
 
 	if ( ! $evento || 'ativo' !== $evento->status ) {
 		return new WP_Error( 'cortesias_evento', 'Escolha um evento ativo.' );
 	}
-	if ( strlen( $nick ) < 2 || strlen( $nick ) > 10 ) {
-		return new WP_Error( 'cortesias_nick', 'O prefixo da empresa deve ter de 2 a 10 letras ou números.' );
+	if ( ! $empresa || strlen( $nick ) < 2 || strlen( $nick ) > 10 ) {
+		return new WP_Error( 'cortesias_empresa', 'Escolha uma empresa cadastrada.' );
 	}
 	if ( $quant < 1 || $quant > 1000 ) {
 		return new WP_Error( 'cortesias_qtd', 'A quantidade deve ficar entre 1 e 1000.' );
@@ -137,10 +220,10 @@ function cortesias_gerar_cupons( $evento_id, $nick, $quantidade ) {
 
 		$valores = array();
 		foreach ( $novos as $codigo ) {
-			$valores[] = $wpdb->prepare( '(%d,%s,%s,%s,%s,%s)', $evento->id, $nick, $codigo, 'disponivel', $lote, $agora );
+			$valores[] = $wpdb->prepare( '(%d,%d,%s,%s,%s,%s,%s)', $evento->id, $empresa->id, $nick, $codigo, 'disponivel', $lote, $agora );
 		}
 		// INSERT IGNORE: o índice UNIQUE barra qualquer duplicata que escape (corrida entre lotes).
-		$wpdb->query( "INSERT IGNORE INTO {$t} (evento_id, empresa_nick, codigo, status, lote, criado_em) VALUES " . implode( ',', $valores ) ); // phpcs:ignore
+		$wpdb->query( "INSERT IGNORE INTO {$t} (evento_id, empresa_id, empresa_nick, codigo, status, lote, criado_em) VALUES " . implode( ',', $valores ) ); // phpcs:ignore
 		$inseridos = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t} WHERE lote = %s", $lote ) );
 	}
 
@@ -162,8 +245,8 @@ function cortesias_cupons_where( $f ) {
 	if ( ! empty( $f['evento_id'] ) ) {
 		$where[] = $wpdb->prepare( 'c.evento_id = %d', $f['evento_id'] );
 	}
-	if ( ! empty( $f['empresa'] ) ) {
-		$where[] = $wpdb->prepare( 'c.empresa_nick = %s', $f['empresa'] );
+	if ( ! empty( $f['empresa_id'] ) ) {
+		$where[] = $wpdb->prepare( 'c.empresa_id = %d', $f['empresa_id'] );
 	}
 	if ( ! empty( $f['status'] ) && in_array( $f['status'], array( 'disponivel', 'utilizado', 'desativado' ), true ) ) {
 		$where[] = $wpdb->prepare( 'c.status = %s', $f['status'] );
@@ -176,6 +259,7 @@ function cortesias_cupons_where( $f ) {
 		$digitos = cortesias_somente_digitos( $f['busca'] );
 		$partes  = array(
 			$wpdb->prepare( 'c.codigo LIKE %s', $like ),
+			$wpdb->prepare( 'emp.nome LIKE %s', $like ),
 			$wpdb->prepare( 'i.nome LIKE %s', $like ),
 			$wpdb->prepare( 'i.email LIKE %s', $like ),
 		);
@@ -191,7 +275,8 @@ function cortesias_cupons_from() {
 	$c = cortesias_tabela( 'cupons' );
 	$e = cortesias_tabela( 'eventos' );
 	$i = cortesias_tabela( 'inscricoes' );
-	return "{$c} c JOIN {$e} e ON e.id = c.evento_id LEFT JOIN {$i} i ON i.cupom_id = c.id AND i.status = 'confirmado'";
+	$m = cortesias_tabela( 'empresas' );
+	return "{$c} c JOIN {$e} e ON e.id = c.evento_id LEFT JOIN {$m} emp ON emp.id = c.empresa_id LEFT JOIN {$i} i ON i.cupom_id = c.id AND i.status = 'confirmado'";
 }
 
 function cortesias_cupons_contar( $f ) {
@@ -202,21 +287,16 @@ function cortesias_cupons_contar( $f ) {
 /** Lista cupons com evento e participante. $limite = 0 traz tudo (exportação). */
 function cortesias_cupons_listar( $f, $limite = 0, $offset = 0, $ordem = 'c.id', $dir = 'DESC' ) {
 	global $wpdb;
-	$ordens = array( 'c.id', 'c.codigo', 'c.empresa_nick', 'e.nome', 'c.status', 'i.nome', 'c.utilizado_em' );
+	$ordens = array( 'c.id', 'c.codigo', 'emp.nome', 'e.nome', 'c.status', 'i.nome', 'c.utilizado_em' );
 	$ordem  = in_array( $ordem, $ordens, true ) ? $ordem : 'c.id';
 	$dir    = 'ASC' === strtoupper( $dir ) ? 'ASC' : 'DESC';
 
-	$sql = 'SELECT c.*, e.nome AS evento_nome, i.id AS inscricao_id, i.nome AS participante, i.email AS participante_email, i.cpf AS participante_cpf, i.token AS token
+	$sql = 'SELECT c.*, COALESCE(emp.nome, c.empresa_nick) AS empresa_nome, e.nome AS evento_nome, i.id AS inscricao_id, i.nome AS participante, i.email AS participante_email, i.cpf AS participante_cpf, i.token AS token
 		FROM ' . cortesias_cupons_from() . ' WHERE ' . cortesias_cupons_where( $f ) . " ORDER BY {$ordem} {$dir}, c.id DESC";
 	if ( $limite > 0 ) {
 		$sql .= $wpdb->prepare( ' LIMIT %d OFFSET %d', $limite, $offset );
 	}
 	return $wpdb->get_results( $sql ); // phpcs:ignore
-}
-
-function cortesias_empresas() {
-	global $wpdb;
-	return $wpdb->get_col( 'SELECT DISTINCT empresa_nick FROM ' . cortesias_tabela( 'cupons' ) . ' ORDER BY empresa_nick' ); // phpcs:ignore
 }
 
 /** Devolve o cupom: cancela a inscrição confirmada e libera o código. */
@@ -292,18 +372,54 @@ function cortesias_inscricoes_confirmadas( $evento_id ) {
 	global $wpdb;
 	$i = cortesias_tabela( 'inscricoes' );
 	$c = cortesias_tabela( 'cupons' );
+	$m = cortesias_tabela( 'empresas' );
 	return $wpdb->get_results(
 		$wpdb->prepare(
-			"SELECT i.*, c.codigo FROM {$i} i JOIN {$c} c ON c.id = i.cupom_id WHERE i.evento_id = %d AND i.status = 'confirmado' ORDER BY i.nome",
+			"SELECT i.*, c.codigo, COALESCE(emp.nome, i.empresa) AS empresa FROM {$i} i JOIN {$c} c ON c.id = i.cupom_id LEFT JOIN {$m} emp ON emp.id = c.empresa_id WHERE i.evento_id = %d AND i.status = 'confirmado' ORDER BY i.nome",
 			$evento_id
 		)
 	);
 }
 
 /**
+ * Consulta o cupom para o formulário (AJAX): devolve a empresa e, se for o caso, um aviso.
+ * Cupom inexistente conta no mesmo limite de tentativas da inscrição.
+ *
+ * @return array|WP_Error array( 'empresa' => nome, 'aviso' => texto ou '' ).
+ */
+function cortesias_consultar_cupom( $codigo, $evento_fixo = 0 ) {
+	$codigo = cortesias_normalizar_codigo( $codigo );
+	if ( '' === $codigo ) {
+		return new WP_Error( 'cortesias_validacao', 'Informe o cupom de gratuidade.', array( 'status' => 422 ) );
+	}
+	if ( cortesias_rl_bloqueado() ) {
+		return new WP_Error( 'cortesias_limite', 'Muitas tentativas com cupom inválido. Aguarde alguns minutos e tente de novo.', array( 'status' => 429 ) );
+	}
+	$cupom = cortesias_cupom_por_codigo( $codigo );
+	if ( ! $cupom || ( $evento_fixo && (int) $cupom->evento_id !== (int) $evento_fixo ) ) {
+		cortesias_rl_falha();
+		return new WP_Error( 'cortesias_validacao', 'Cupom não encontrado.', array( 'status' => 422 ) );
+	}
+
+	$aviso  = '';
+	$evento = cortesias_evento( $cupom->evento_id );
+	if ( 'utilizado' === $cupom->status ) {
+		$aviso = 'Este cupom já foi utilizado.';
+	} elseif ( 'desativado' === $cupom->status ) {
+		$aviso = 'Este cupom está desativado.';
+	} elseif ( ! $evento || 'ativo' !== $evento->status ) {
+		$aviso = 'Este evento não está recebendo inscrições.';
+	}
+	return array(
+		'empresa' => cortesias_cupom_empresa_nome( $cupom ),
+		'aviso'   => $aviso,
+	);
+}
+
+/**
  * Valida e registra uma inscrição.
  *
- * @param array $d              Campos: cupom, nome, cpf, email, cargo, empresa, telefone, lgpd.
+ * @param array $d              Campos: cupom, nome, cpf, email, cargo, telefone, lgpd (a empresa vem do cupom).
  * @param int   $evento_fixo    Se > 0, só aceita cupons desse evento.
  * @param bool  $exigir_lgpd    Exige o aceite da política de privacidade.
  * @return object|WP_Error      Objeto da inscrição (com ->codigo) ou erro com data['campos'].
@@ -319,7 +435,6 @@ function cortesias_registrar_inscricao( array $d, $evento_fixo = 0, $exigir_lgpd
 	$cpf      = cortesias_somente_digitos( isset( $d['cpf'] ) ? $d['cpf'] : '' );
 	$email    = sanitize_email( isset( $d['email'] ) ? $d['email'] : '' );
 	$cargo    = trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( isset( $d['cargo'] ) ? $d['cargo'] : '' ) ) );
-	$empresa  = trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( isset( $d['empresa'] ) ? $d['empresa'] : '' ) ) );
 	$telefone = cortesias_somente_digitos( isset( $d['telefone'] ) ? $d['telefone'] : '' );
 
 	$erros = array();
@@ -340,9 +455,6 @@ function cortesias_registrar_inscricao( array $d, $evento_fixo = 0, $exigir_lgpd
 	if ( '' === $cargo || mb_strlen( $cargo ) > 190 ) {
 		$erros['cargo'] = 'Informe o cargo.';
 	}
-	if ( '' === $empresa || mb_strlen( $empresa ) > 190 ) {
-		$erros['empresa'] = 'Informe a empresa.';
-	}
 	if ( strlen( $telefone ) < 10 || strlen( $telefone ) > 11 ) {
 		$erros['telefone'] = 'Informe um telefone com DDD.';
 	}
@@ -362,6 +474,9 @@ function cortesias_registrar_inscricao( array $d, $evento_fixo = 0, $exigir_lgpd
 		cortesias_rl_falha();
 		return new WP_Error( 'cortesias_validacao', 'Cupom não encontrado.', array( 'status' => 422, 'campos' => array( 'cupom' => 'Cupom não encontrado.' ) ) );
 	}
+
+	// A empresa vem do cadastro ligado ao cupom; o participante não a informa.
+	$empresa = mb_substr( cortesias_cupom_empresa_nome( $cupom ), 0, 190 );
 
 	$wpdb->query( 'START TRANSACTION' );
 
