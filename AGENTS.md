@@ -22,9 +22,9 @@ Toda melhoria ou correção entregue vira uma versão nova publicada no GitHub (
 4. Confira `php -l` nos arquivos PHP alterados.
 5. Commit, push da `main`, e crie o release com as notas tiradas do CHANGELOG:
    `gh release create vX.Y.Z --title "Cortesias Corporativas X.Y.Z" --notes-file <notas.md> --latest`
-   (não anexe arquivos: o workflow `.github/workflows/release.yml` gera e anexa `cortesias-corporativas.zip` e `cortesias-corporativas-X.Y.Z.zip`).
+   (não anexe arquivos: o workflow `.github/workflows/release.yml` gera e anexa `cortesias-corporativas.zip`).
 6. Acompanhe o workflow: `gh run list --workflow release.yml -L 1` e `gh run watch <id> --exit-status`.
-7. Confirme: `gh release view vX.Y.Z --json assets -q '.assets[].name'` lista os dois zips, e
+7. Confirme: `gh release view vX.Y.Z --json assets -q '.assets[].name'` lista o zip, e
    `curl -sIL -o /dev/null -w "%{http_code}" https://github.com/fredpiuma/cortesias-corporativas/releases/latest/download/cortesias-corporativas.zip` responde `200`.
 8. Se o workflow falhar por erro no próprio workflow: corrija na `main` e recrie release e tag
    (`gh release delete vX.Y.Z --yes --cleanup-tag` + `gh release create`), porque o workflow usa o código da tag.

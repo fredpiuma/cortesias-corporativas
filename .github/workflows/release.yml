@@ -32,15 +32,12 @@ jobs:
           done
 
       - name: Gerar o zip
-        env:
-          TAG: ${{ github.event.release.tag_name }}
         run: |
           EXCLUDE=(.github tools docs tests node_modules CLAUDE.md AGENTS.md GEMINI.md README.md CHANGELOG.md .gitignore .gitattributes composer.lock)
           PATHSPEC=(.)
           for p in "${EXCLUDE[@]}"; do PATHSPEC+=(":(exclude)$p"); done
           mkdir -p out
-          git archive --format=zip --prefix="$SLUG/" -o "out/$SLUG-${TAG#v}.zip" HEAD -- "${PATHSPEC[@]}"
-          cp "out/$SLUG-${TAG#v}.zip" "out/$SLUG.zip"
+          git archive --format=zip --prefix="$SLUG/" -o "out/$SLUG.zip" HEAD -- "${PATHSPEC[@]}"
 
       - name: Conferir o conteúdo do zip
         run: |
