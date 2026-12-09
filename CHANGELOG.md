@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.2.2] - 2026-12-09
+
+- O plugin agora é open source (GPL-2.0-or-later) e está publicado no GitHub, com o zip de instalação em cada release.
+- Instruções de instalação (painel e WP-CLI) no README.
+- O link do autor e o link do plugin no cabeçalho apontam para o site fredericodecastro.com.br.
+
 ## [1.2.1] - 2026-12-09
 
 - Corrigido: ao clicar em Devolver, Desativar, Reativar ou Excluir na lista de cupons, o painel mandava para a página inicial do site em servidores que não enviam o endereço completo da página anterior (cabeçalho `Referrer-Policy`). Agora a ação volta para a própria lista, mantendo filtros, ordem e página, e mostra o aviso.

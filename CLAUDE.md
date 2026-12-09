@@ -3,7 +3,7 @@
 ## Notas para o Claude
 
 - Responda em português (Brasil), com acentuação correta. Comentários e textos do plugin também em português.
-- Versão atual: 1.1.0. Todo ajuste segue o fluxo de "Versões e zip de instalação" do AGENTS.md: versão, CHANGELOG, `php -l`, commit local e `tools/gerar-zip.sh` (o zip em `dist/` precisa estar sempre atualizado).
+- Versão atual: 1.2.2. Todo ajuste segue o fluxo de "Versões e releases" do AGENTS.md: versão, CHANGELOG, `php -l`, commit, push e `gh release create` (o workflow gera o zip; não há `dist/` nem script de zip).
 - Compatível com PHP 7.4: nada de `match`, argumentos nomeados, union types nem `str_contains`.
 - Conteúdo do QR Code: só pelo `cortesias_qr_conteudo()` (opção `conteudo_qr`, 5 formatos). A coluna CPF da exportação usa `cortesias_cpf_para_totem()`. Não monte o texto do QR em outro lugar.
 

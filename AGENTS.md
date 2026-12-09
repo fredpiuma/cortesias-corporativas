@@ -12,13 +12,21 @@ Plugin WordPress para cortesias de eventos (Security Leaders): gera cupons de gr
 - QR Code: `chillerlan/php-qrcode` 5.x em `vendor/` (commitado; PHP 7.4+, por isso `config.platform.php = 7.4.33` no composer.json). Não use sintaxe PHP 8+ (match, argumentos nomeados, union types).
 - Admin: `includes/admin/` (capability `gerenciar_cortesias`, dada ao administrator na ativação). Ações passam por `admin-post.php` com nonce.
 
-## Versões e zip de instalação
+## Versões e releases
 
-Todo ajuste entregue vira versão nova e o zip de instalação é regenerado. Não termine a tarefa sem isso.
+Toda melhoria ou correção entregue vira uma versão nova publicada no GitHub (`fredpiuma/cortesias-corporativas`). Não termine a tarefa sem o release.
 
 1. Escolha a versão (SemVer): correção → `X.Y.Z+1`; recurso novo ou melhoria → `X.Y+1.0`; quebra de compatibilidade → `X+1.0.0`.
-2. Atualize a versão no cabeçalho `Version:` e na constante `CORTESIAS_VERSION` de `cortesias-corporativas.php`.
-3. Acrescente `## [X.Y.Z] - AAAA-MM-DD` no topo do `CHANGELOG.md`, em português, dizendo o que mudou para quem usa o plugin.
-4. `php -l` nos arquivos PHP alterados.
-5. Commit local (não há repositório remoto).
-6. Rode `tools/gerar-zip.sh`: gera `dist/cortesias-corporativas.zip` (e `dist/cortesias-corporativas-X.Y.Z.zip`) e confere o conteúdo com `unzip -Z1`. `dist/` não entra no git.
+2. Atualize a versão em dois lugares de `cortesias-corporativas.php`: o cabeçalho `Version:` e a constante `CORTESIAS_VERSION`.
+3. Acrescente a entrada `## [X.Y.Z] - AAAA-MM-DD` no topo do `CHANGELOG.md`, em português, dizendo o que mudou para quem usa o plugin.
+4. Confira `php -l` nos arquivos PHP alterados.
+5. Commit, push da `main`, e crie o release com as notas tiradas do CHANGELOG:
+   `gh release create vX.Y.Z --title "Cortesias Corporativas X.Y.Z" --notes-file <notas.md> --latest`
+   (não anexe arquivos: o workflow `.github/workflows/release.yml` gera e anexa `cortesias-corporativas.zip` e `cortesias-corporativas-X.Y.Z.zip`).
+6. Acompanhe o workflow: `gh run list --workflow release.yml -L 1` e `gh run watch <id> --exit-status`.
+7. Confirme: `gh release view vX.Y.Z --json assets -q '.assets[].name'` lista os dois zips, e
+   `curl -sIL -o /dev/null -w "%{http_code}" https://github.com/fredpiuma/cortesias-corporativas/releases/latest/download/cortesias-corporativas.zip` responde `200`.
+8. Se o workflow falhar por erro no próprio workflow: corrija na `main` e recrie release e tag
+   (`gh release delete vX.Y.Z --yes --cleanup-tag` + `gh release create`), porque o workflow usa o código da tag.
+
+O zip só existe no GitHub (não há script de build nem `dist/`). Plugin open source, licença GPL-2.0-or-later (arquivo `LICENSE`).
