@@ -1,0 +1,14 @@
+{
+    "name": "fredpiuma/cortesias-corporativas",
+    "description": "Cupons de gratuidade em lote, inscrição com voucher e QR Code para eventos.",
+    "type": "wordpress-plugin",
+    "license": "GPL-2.0-or-later",
+    "require": {
+        "php": ">=7.4",
+        "chillerlan/php-qrcode": "^5.0"
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "platform": { "php": "7.4.33" }
+    }
+}

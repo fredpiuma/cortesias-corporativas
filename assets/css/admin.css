@@ -1,0 +1,10 @@
+.cortesias-colunas { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; margin-top: 12px; }
+.cortesias-col-lista { flex: 1 1 640px; min-width: 0; }
+.cortesias-col-form { flex: 0 0 300px; background: #fff; border: 1px solid #c3c4c7; padding: 4px 16px 16px; }
+.cortesias-filtros { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 12px 0; }
+.cortesias-exportar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.cortesias-acoes { white-space: normal; }
+.cortesias-status { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+.cortesias-status-disponivel { background: #e6f4ea; color: #1a7f37; }
+.cortesias-status-utilizado { background: #e8f0fe; color: #1a4fb4; }
+.cortesias-status-desativado { background: #f1f1f1; color: #50575e; }

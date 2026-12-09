@@ -1,0 +1,196 @@
+<?php
+defined( 'ABSPATH' ) || exit;
+
+require_once CORTESIAS_DIR . 'includes/admin/tela-eventos.php';
+require_once CORTESIAS_DIR . 'includes/admin/tela-gerar.php';
+require_once CORTESIAS_DIR . 'includes/admin/tela-cupons.php';
+require_once CORTESIAS_DIR . 'includes/admin/tela-configuracoes.php';
+
+/* ---------- Menu ---------- */
+
+add_action(
+	'admin_menu',
+	function () {
+		$hook = add_menu_page( 'Cortesias Corporativas', 'Cortesias', CORTESIAS_CAP, 'cortesias', 'cortesias_tela_cupons', 'dashicons-tickets-alt', 30 );
+		add_submenu_page( 'cortesias', 'Cupons', 'Cupons', CORTESIAS_CAP, 'cortesias', 'cortesias_tela_cupons' );
+		add_submenu_page( 'cortesias', 'Gerar cupons', 'Gerar cupons', CORTESIAS_CAP, 'cortesias-gerar', 'cortesias_tela_gerar' );
+		add_submenu_page( 'cortesias', 'Eventos', 'Eventos', CORTESIAS_CAP, 'cortesias-eventos', 'cortesias_tela_eventos' );
+		add_submenu_page( 'cortesias', 'Configurações', 'Configurações', CORTESIAS_CAP, 'cortesias-config', 'cortesias_tela_configuracoes' );
+
+		// Ações em massa da lista de cupons (POST para a própria tela).
+		add_action( 'load-' . $hook, 'cortesias_processar_acao_em_massa' );
+	}
+);
+
+add_action(
+	'admin_enqueue_scripts',
+	function ( $sufixo ) {
+		if ( false !== strpos( (string) $sufixo, 'cortesias' ) ) {
+			wp_enqueue_style( 'cortesias-admin', CORTESIAS_URL . 'assets/css/admin.css', array(), CORTESIAS_VERSION );
+		}
+	}
+);
+
+/* ---------- Avisos (exibidos uma vez) ---------- */
+
+function cortesias_aviso( $mensagem, $tipo = 'success' ) {
+	set_transient( 'cortesias_aviso_' . get_current_user_id(), array( $tipo, $mensagem ), 120 );
+}
+
+function cortesias_voltar( $url, $mensagem = '', $tipo = 'success' ) {
+	if ( $mensagem ) {
+		cortesias_aviso( $mensagem, $tipo );
+	}
+	wp_safe_redirect( $url );
+	exit;
+}
+
+add_action(
+	'admin_notices',
+	function () {
+		$chave = 'cortesias_aviso_' . get_current_user_id();
+		$aviso = get_transient( $chave );
+		if ( $aviso ) {
+			delete_transient( $chave );
+			printf( '<div class="notice notice-%s is-dismissible"><p>%s</p></div>', esc_attr( $aviso[0] ), esc_html( $aviso[1] ) );
+		}
+		$tela = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore
+		if ( 0 === strpos( $tela, 'cortesias' ) && ! cortesias_qr_disponivel() ) {
+			echo '<div class="notice notice-error"><p><strong>Cortesias:</strong> o servidor não tem a extensão GD nem Imagick. Sem uma delas o QR Code não é gerado (o voucher sai só com o CPF).</p></div>';
+		}
+	}
+);
+
+/* ---------- Permissão + nonce ---------- */
+
+function cortesias_autorizar( $nonce_action ) {
+	if ( ! current_user_can( CORTESIAS_CAP ) ) {
+		wp_die( 'Sem permissão.', '', array( 'response' => 403 ) );
+	}
+	check_admin_referer( $nonce_action );
+}
+
+/* ---------- Handlers: eventos ---------- */
+
+add_action(
+	'admin_post_cortesias_evento_salvar',
+	function () {
+		cortesias_autorizar( 'cortesias_evento_salvar' );
+		$id  = isset( $_POST['id'] ) ? (int) $_POST['id'] : 0;
+		$res = cortesias_evento_salvar(
+			$id,
+			isset( $_POST['nome'] ) ? wp_unslash( $_POST['nome'] ) : '',
+			isset( $_POST['data_evento'] ) ? sanitize_text_field( wp_unslash( $_POST['data_evento'] ) ) : '',
+			isset( $_POST['status'] ) ? sanitize_key( wp_unslash( $_POST['status'] ) ) : 'ativo'
+		);
+		$volta = admin_url( 'admin.php?page=cortesias-eventos' );
+		if ( is_wp_error( $res ) ) {
+			cortesias_voltar( $volta, $res->get_error_message(), 'error' );
+		}
+		cortesias_voltar( $volta, $id ? 'Evento atualizado.' : 'Evento criado.' );
+	}
+);
+
+add_action(
+	'admin_post_cortesias_evento_acao',
+	function () {
+		$id   = isset( $_GET['id'] ) ? (int) $_GET['id'] : 0;
+		$acao = isset( $_GET['acao'] ) ? sanitize_key( wp_unslash( $_GET['acao'] ) ) : '';
+		cortesias_autorizar( 'cortesias_evento_' . $acao . '_' . $id );
+		$volta = admin_url( 'admin.php?page=cortesias-eventos' );
+
+		if ( 'encerrar' === $acao ) {
+			cortesias_evento_definir_status( $id, 'encerrado' );
+			cortesias_voltar( $volta, 'Evento encerrado.' );
+		}
+		if ( 'reativar' === $acao ) {
+			cortesias_evento_definir_status( $id, 'ativo' );
+			cortesias_voltar( $volta, 'Evento reativado.' );
+		}
+		if ( 'excluir' === $acao ) {
+			$r = cortesias_evento_excluir( $id );
+			cortesias_voltar( $volta, is_wp_error( $r ) ? $r->get_error_message() : 'Evento excluído.', is_wp_error( $r ) ? 'error' : 'success' );
+		}
+		cortesias_voltar( $volta );
+	}
+);
+
+/* ---------- Handler: gerar lote ---------- */
+
+add_action(
+	'admin_post_cortesias_gerar',
+	function () {
+		cortesias_autorizar( 'cortesias_gerar' );
+		$r = cortesias_gerar_cupons(
+			isset( $_POST['evento_id'] ) ? (int) $_POST['evento_id'] : 0,
+			isset( $_POST['nick'] ) ? wp_unslash( $_POST['nick'] ) : '',
+			isset( $_POST['quantidade'] ) ? (int) $_POST['quantidade'] : 0
+		);
+		if ( is_wp_error( $r ) ) {
+			cortesias_voltar( admin_url( 'admin.php?page=cortesias-gerar' ), $r->get_error_message(), 'error' );
+		}
+		cortesias_voltar( admin_url( 'admin.php?page=cortesias-gerar&lote=' . $r['lote'] ), count( $r['codigos'] ) . ' cupons gerados.' );
+	}
+);
+
+/* ---------- Handler: ações de um cupom ---------- */
+
+add_action(
+	'admin_post_cortesias_cupom_acao',
+	function () {
+		$id   = isset( $_GET['id'] ) ? (int) $_GET['id'] : 0;
+		$acao = isset( $_GET['acao'] ) ? sanitize_key( wp_unslash( $_GET['acao'] ) ) : '';
+		cortesias_autorizar( 'cortesias_cupom_' . $acao . '_' . $id );
+		$volta = wp_get_referer() ? wp_get_referer() : admin_url( 'admin.php?page=cortesias' );
+
+		switch ( $acao ) {
+			case 'devolver':
+				$r = cortesias_cupom_devolver( $id );
+				cortesias_voltar( $volta, is_wp_error( $r ) ? $r->get_error_message() : 'Cupom devolvido: a inscrição foi cancelada e o código está disponível de novo.', is_wp_error( $r ) ? 'error' : 'success' );
+				break;
+			case 'desativar':
+				cortesias_voltar( $volta, cortesias_cupons_definir_status( array( $id ), 'desativado' ) ? 'Cupom desativado.' : 'Só cupons disponíveis podem ser desativados.', 'success' );
+				break;
+			case 'reativar':
+				cortesias_voltar( $volta, cortesias_cupons_definir_status( array( $id ), 'disponivel' ) ? 'Cupom reativado.' : 'Este cupom não está desativado.', 'success' );
+				break;
+			case 'excluir':
+				cortesias_voltar( $volta, cortesias_cupons_excluir( array( $id ) ) ? 'Cupom excluído.' : 'Cupons já utilizados não podem ser excluídos.', 'success' );
+				break;
+			case 'reenviar':
+				$i = cortesias_inscricao_confirmada_do_cupom( $id );
+				if ( ! $i ) {
+					cortesias_voltar( $volta, 'Este cupom não tem inscrição confirmada.', 'error' );
+				}
+				$ok = cortesias_enviar_voucher( $i );
+				cortesias_voltar( $volta, $ok ? 'Voucher reenviado para ' . $i->email . '.' : 'Falha ao enviar o e-mail. Confira o SMTP do site.', $ok ? 'success' : 'error' );
+				break;
+		}
+		cortesias_voltar( $volta );
+	}
+);
+
+/* ---------- Ações em massa (tela de cupons) ---------- */
+
+function cortesias_processar_acao_em_massa() {
+	if ( 'POST' !== $_SERVER['REQUEST_METHOD'] || empty( $_POST['cupom'] ) ) { // phpcs:ignore
+		return;
+	}
+	if ( ! current_user_can( CORTESIAS_CAP ) ) {
+		wp_die( 'Sem permissão.', '', array( 'response' => 403 ) );
+	}
+	check_admin_referer( 'bulk-cupons' );
+
+	$acao = isset( $_POST['action'] ) && '-1' !== $_POST['action'] ? sanitize_key( wp_unslash( $_POST['action'] ) ) : ( isset( $_POST['action2'] ) ? sanitize_key( wp_unslash( $_POST['action2'] ) ) : '' );
+	$ids  = array_map( 'intval', (array) wp_unslash( $_POST['cupom'] ) );
+	$volta = wp_get_referer() ? wp_get_referer() : admin_url( 'admin.php?page=cortesias' );
+
+	if ( 'desativar' === $acao ) {
+		cortesias_voltar( $volta, cortesias_cupons_definir_status( $ids, 'desativado' ) . ' cupom(ns) desativado(s).' );
+	} elseif ( 'reativar' === $acao ) {
+		cortesias_voltar( $volta, cortesias_cupons_definir_status( $ids, 'disponivel' ) . ' cupom(ns) reativado(s).' );
+	} elseif ( 'excluir' === $acao ) {
+		cortesias_voltar( $volta, cortesias_cupons_excluir( $ids ) . ' cupom(ns) excluído(s). Cupons utilizados não são excluídos.' );
+	}
+	cortesias_voltar( $volta );
+}
