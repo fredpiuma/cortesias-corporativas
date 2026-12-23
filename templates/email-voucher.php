@@ -1,8 +1,9 @@
 <?php
 /**
  * Voucher: e-mail (CID) e página web.
- * Variáveis: $ctx (inscricao, evento, cupom, empresa, cpf_texto, logo_url, instrucoes, link, agenda, qr_src, modo, pagante).
+ * Variáveis: $ctx (inscricao, evento, cupom, empresa, logo_url, instrucoes, link, agenda, qr_src, modo, pagante).
  */
+// LGPD: o voucher não mostra o CPF em nenhum texto.
 defined( 'ABSPATH' ) || exit;
 
 $i    = $ctx['inscricao'];
@@ -15,7 +16,6 @@ $cor  = '#0b2447';
 
 $linhas = array(
 	'Participante'   => $i->nome,
-	'CPF'            => $ctx['cpf_texto'],
 	'Empresa'        => $ctx['empresa'],
 	'Cargo'          => $i->cargo,
 	'Cupom'          => $ctx['cupom'] ? $ctx['cupom']->codigo : '',
@@ -74,7 +74,7 @@ $linhas = array(
 				<img src="<?php echo 'email' === $ctx['modo'] ? 'cid:cortesias-qrcode' : esc_attr( $ctx['qr_src'] ); ?>" alt="QR Code de acesso" width="220" height="220" style="display:block;margin:0 auto;width:220px;height:220px;border:0;">
 				<div style="font-size:12px;color:#6b7280;margin-top:8px;">QR Code de acesso</div>
 			<?php else : ?>
-				<div style="font-size:15px;color:#111827;border:2px dashed #9ca3af;border-radius:6px;padding:16px;">Apresente o CPF <strong><?php echo esc_html( $ctx['cpf_texto'] ); ?></strong> na portaria.</div>
+				<div style="font-size:15px;color:#111827;border:2px dashed #9ca3af;border-radius:6px;padding:16px;">Apresente o código do cupom<?php if ( $ctx['cupom'] ) : ?> <strong><?php echo esc_html( $ctx['cupom']->codigo ); ?></strong><?php endif; ?> na portaria.</div>
 			<?php endif; ?>
 		</td></tr>
 

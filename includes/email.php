@@ -15,7 +15,6 @@ function cortesias_voucher_contexto( $inscricao, $modo = 'email' ) {
 		'empresa'    => $cupom && 'pagante' !== $cupom->origem ? cortesias_cupom_empresa_nome( $cupom ) : $inscricao->empresa,
 		'pagante'    => $cupom && 'pagante' === $cupom->origem,
 		'cpf_qr'     => $cpf_qr,
-		'cpf_texto'  => cortesias_cpf_formatar( $inscricao->cpf ),
 		'logo_url'   => cortesias_opcao( 'logo_url' ),
 		'instrucoes' => cortesias_opcao( 'instrucoes' ),
 		'link'       => cortesias_voucher_url( $inscricao ),

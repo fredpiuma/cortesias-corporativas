@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.5.1] - 2026-12-23
+
+- **LGPD:** o voucher (e-mail e página de impressão) não mostra mais o CPF.
+- Quando não há QR Code, o voucher pede para apresentar o código do cupom na portaria.
+- O conteúdo do QR Code não mudou: ele segue a opção escolhida em **Cortesias → Configurações** e, nas opções com CPF, o número continua codificado na imagem.
+
 ## [1.5.0] - 2026-12-23
 
 - Nova tela **Cortesias → Inscritos**: cortesias e ingressos pagos juntos, uma linha por vaga, com as confirmadas e as pendentes (cupom ainda disponível ou ingresso pago sem participante). Cupons desativados e inscrições canceladas não aparecem.
