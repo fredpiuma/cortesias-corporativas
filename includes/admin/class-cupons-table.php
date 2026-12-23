@@ -59,6 +59,9 @@ class Cortesias_Cupons_Table extends WP_List_Table {
 	}
 
 	protected function column_cb( $item ) {
+		if ( 'pagante' === $item->origem ) {
+			return ''; // Gerido pelo pedido.
+		}
 		return '<input type="checkbox" name="cupom[]" value="' . (int) $item->id . '">';
 	}
 
@@ -86,6 +89,13 @@ class Cortesias_Cupons_Table extends WP_List_Table {
 
 	protected function column_codigo( $item ) {
 		$acoes = array();
+		$pagante = 'pagante' === $item->origem;
+		if ( $pagante ) {
+			$order = function_exists( 'wc_get_order' ) ? wc_get_order( $item->pedido_id ) : null;
+			if ( $order ) {
+				$acoes['pedido'] = '<a href="' . esc_url( $order->get_edit_order_url() ) . '">Ver pedido</a>';
+			}
+		}
 		if ( 'utilizado' === $item->status ) {
 			$acoes['devolver'] = '<a href="' . esc_url( $this->url_acao( 'devolver', $item ) ) . '" onclick="return confirm(\'Devolver este cupom? A inscrição de ' . esc_js( $item->participante ) . ' será cancelada e o voucher deixará de valer.\')">Devolver</a>';
 			if ( $item->token ) {
@@ -99,7 +109,12 @@ class Cortesias_Cupons_Table extends WP_List_Table {
 			$acoes['reativar'] = '<a href="' . esc_url( $this->url_acao( 'reativar', $item ) ) . '">Reativar</a>';
 			$acoes['excluir']  = '<a href="' . esc_url( $this->url_acao( 'excluir', $item ) ) . '" onclick="return confirm(\'Excluir este cupom? Se ele foi devolvido, a inscrição cancelada também será apagada.\')">Excluir</a>';
 		}
-		return '<strong><code>' . esc_html( $item->codigo ) . '</code></strong>' . $this->row_actions( $acoes );
+		$origem = '';
+		if ( $pagante ) {
+			unset( $acoes['devolver'], $acoes['desativar'], $acoes['reativar'], $acoes['excluir'] );
+			$origem = '<br><small>Ingresso pago, pedido #' . (int) $item->pedido_id . ( 'disponivel' === $item->status ? ' (aguardando participante)' : '' ) . '</small>';
+		}
+		return '<strong><code>' . esc_html( $item->codigo ) . '</code></strong>' . $origem . $this->row_actions( $acoes );
 	}
 
 	protected function column_status( $item ) {

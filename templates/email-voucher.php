@@ -1,7 +1,7 @@
 <?php
 /**
  * Voucher: e-mail (CID) e página web.
- * Variáveis: $ctx (inscricao, evento, cupom, empresa, cpf_texto, logo_url, instrucoes, link, agenda, qr_src, modo).
+ * Variáveis: $ctx (inscricao, evento, cupom, empresa, cpf_texto, logo_url, instrucoes, link, agenda, qr_src, modo, pagante).
  */
 defined( 'ABSPATH' ) || exit;
 
@@ -50,7 +50,7 @@ $linhas = array(
 			<?php if ( $ctx['logo_url'] ) : ?>
 				<img src="<?php echo esc_url( $ctx['logo_url'] ); ?>" alt="" height="40" style="display:block;margin:0 auto 12px;height:40px;width:auto;border:0;">
 			<?php endif; ?>
-			<div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#cbd5e1;">Voucher de cortesia</div>
+			<div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#cbd5e1;"><?php echo $ctx['pagante'] ? 'Voucher de ingresso' : 'Voucher de cortesia'; ?></div>
 			<div style="font-size:24px;line-height:30px;font-weight:bold;color:#ffffff;margin-top:6px;"><?php echo esc_html( $ev ? $ev->nome : '' ); ?></div>
 			<?php if ( $data ) : ?><div style="font-size:15px;color:#e2e8f0;margin-top:6px;"><?php echo esc_html( $data ); ?></div><?php endif; ?>
 			<?php if ( $local ) : ?><div style="font-size:14px;line-height:20px;color:#cbd5e1;margin-top:4px;"><?php echo esc_html( $local ); ?></div><?php endif; ?>

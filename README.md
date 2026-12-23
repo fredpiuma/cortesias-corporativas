@@ -39,6 +39,16 @@ Requer WordPress 6.3+, PHP 7.4+ e a extensão GD (ou Imagick) para o QR Code.
 5. **Cortesias → Cupons**: acompanhe o uso, devolva, desative, reenvie voucher e exporte os inscritos para o totem (escolha o evento no filtro).
 6. **Cortesias → Configurações**: formato do CPF no QR/planilha, assunto, logo e instruções do e-mail.
 
+### Ingressos pagos (WooCommerce, opcional)
+
+Precisa do WooCommerce e do plugin Participantes Ingresso, que coleta nome, CPF e e-mail de cada participante.
+
+1. Em **Cortesias → Eventos**, edite o evento e marque os produtos de ingresso que dão acesso a ele. Cada produto pertence a um evento só.
+2. Pedidos pagos a partir daí geram um cupom `PAGOXXXXXX` por participante. Quando os nomes são preenchidos, cada um recebe o voucher de ingresso.
+3. Para pedidos pagos antes do vínculo, use **Verificar pedidos pagos sem cupom** na edição do evento. O painel mostra a quantidade e pede confirmação.
+
+A gestão desses cupons é pelo pedido: cancelar ou reembolsar invalida os vouchers. Reembolso parcial só gera uma nota.
+
 O e-mail usa `wp_mail()`, ou seja, o SMTP já configurado no site. Para apagar as tabelas ao desinstalar, defina `CORTESIAS_REMOVER_DADOS` como `true` no `wp-config.php`.
 
 ## Contribuição

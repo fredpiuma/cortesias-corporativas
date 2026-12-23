@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.4.0] - 2026-12-23
+
+- **Ingressos pagos do WooCommerce** (opcional; precisa do plugin Participantes Ingresso). Em **Cortesias → Eventos**, escolha os produtos de ingresso de cada evento. Cada pedido pago depois do vínculo gera um cupom `PAGOXXXXXX` por participante.
+- Com o pedido pago e os nomes preenchidos, em qualquer ordem, o participante recebe o **voucher de ingresso** com QR Code, com assunto próprio nas configurações.
+- Trocar participante mantém o cupom e reenvia o voucher só para quem mudou; se mudar CPF ou e-mail, o link antigo deixa de valer.
+- Um CPF só entra uma vez por evento, somando cortesias e ingressos pagos. Conflito descoberto no pagamento deixa o cupom pendente e gera uma nota no pedido.
+- Pedido cancelado, reembolsado, malsucedido ou excluído cancela os vouchers; se voltar a pago, eles voltam a valer. Reembolso parcial só gera nota no pedido.
+- Pedidos pagos antes do vínculo não geram nada sozinhos: há um botão no evento que mostra a quantidade e pede confirmação.
+- Cupons de ingresso pago não são aceitos no formulário público nem podem ser devolvidos, desativados, reativados ou excluídos (a gestão é pelo pedido). A lista mostra o link do pedido.
+- A exportação do totem inclui os ingressos pagos confirmados.
+- Evento encerrado bloqueia a troca de participantes.
+- O prefixo `PAGO` passa a ser reservado no cadastro de empresas.
+- Compatível com o armazenamento de pedidos de alto desempenho (HPOS) do WooCommerce.
+
 ## [1.3.0] - 2026-12-23
 
 - Cada evento pode ter hora de início, data e hora de término, nome e endereço do local (**Cortesias → Eventos**). Todos são opcionais; data de término vazia vale como o mesmo dia do início. A data que os eventos já tinham passa a ser a data de início.

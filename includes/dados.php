@@ -117,6 +117,7 @@ function cortesias_evento_excluir( $id ) {
 		return new WP_Error( 'cortesias_evento_cupons', 'Este evento já tem cupons e não pode ser excluído. Encerre o evento.' );
 	}
 	$wpdb->delete( cortesias_tabela( 'eventos' ), array( 'id' => (int) $id ) );
+	$wpdb->delete( cortesias_tabela( 'evento_produtos' ), array( 'evento_id' => (int) $id ) );
 	return true;
 }
 
@@ -165,6 +166,9 @@ function cortesias_empresa_salvar( $id, $nome, $prefixo ) {
 	}
 	if ( strlen( $prefixo ) < 2 || strlen( $prefixo ) > 10 ) {
 		return new WP_Error( 'cortesias_prefixo', 'O prefixo deve ter de 2 a 10 letras ou números.' );
+	}
+	if ( 'PAGO' === $prefixo ) {
+		return new WP_Error( 'cortesias_prefixo', 'O prefixo PAGO é reservado aos ingressos pagos.' );
 	}
 	$existe = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$t} WHERE prefixo = %s AND id <> %d", $prefixo, (int) $id ) );
 	if ( $existe ) {
@@ -334,8 +338,8 @@ function cortesias_cupons_listar( $f, $limite = 0, $offset = 0, $ordem = 'c.id',
 	$ordem  = in_array( $ordem, $ordens, true ) ? $ordem : 'c.id';
 	$dir    = 'ASC' === strtoupper( $dir ) ? 'ASC' : 'DESC';
 
-	$sql = 'SELECT c.*, COALESCE(emp.nome, c.empresa_nick) AS empresa_nome, e.nome AS evento_nome, i.id AS inscricao_id, i.nome AS participante, i.email AS participante_email, i.cpf AS participante_cpf, i.token AS token
-		FROM ' . cortesias_cupons_from() . ' WHERE ' . cortesias_cupons_where( $f ) . " ORDER BY {$ordem} {$dir}, c.id DESC";
+	$sql = "SELECT c.*, IF(c.origem = 'pagante', COALESCE(i.empresa, ''), COALESCE(emp.nome, c.empresa_nick)) AS empresa_nome, e.nome AS evento_nome, i.id AS inscricao_id, i.nome AS participante, i.email AS participante_email, i.cpf AS participante_cpf, i.token AS token
+		FROM " . cortesias_cupons_from() . ' WHERE ' . cortesias_cupons_where( $f ) . " ORDER BY {$ordem} {$dir}, c.id DESC";
 	if ( $limite > 0 ) {
 		$sql .= $wpdb->prepare( ' LIMIT %d OFFSET %d', $limite, $offset );
 	}
@@ -350,6 +354,10 @@ function cortesias_cupom_devolver( $cupom_id ) {
 
 	$wpdb->query( 'START TRANSACTION' );
 	$cupom = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$c} WHERE id = %d FOR UPDATE", $cupom_id ) );
+	if ( $cupom && 'pagante' === $cupom->origem ) {
+		$wpdb->query( 'ROLLBACK' );
+		return new WP_Error( 'cortesias_devolver', 'Cupom de ingresso pago: a gestão é feita pelo pedido.' );
+	}
 	if ( ! $cupom || 'utilizado' !== $cupom->status ) {
 		$wpdb->query( 'ROLLBACK' );
 		return new WP_Error( 'cortesias_devolver', 'Só é possível devolver um cupom utilizado.' );
@@ -370,7 +378,7 @@ function cortesias_cupons_definir_status( array $ids, $novo ) {
 	$de     = 'desativado' === $novo ? 'disponivel' : 'desativado';
 	$marcas = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
 	$t      = cortesias_tabela( 'cupons' );
-	$wpdb->query( $wpdb->prepare( "UPDATE {$t} SET status = %s WHERE status = %s AND id IN ({$marcas})", array_merge( array( $novo, $de ), $ids ) ) ); // phpcs:ignore
+	$wpdb->query( $wpdb->prepare( "UPDATE {$t} SET status = %s WHERE status = %s AND origem = 'cortesia' AND id IN ({$marcas})", array_merge( array( $novo, $de ), $ids ) ) ); // phpcs:ignore
 	return (int) $wpdb->rows_affected;
 }
 
@@ -391,8 +399,8 @@ function cortesias_cupons_excluir( array $ids ) {
 
 	$wpdb->query( 'START TRANSACTION' );
 	// Só inscrições canceladas de cupons que não estão utilizados; a confirmada nunca é apagada.
-	$wpdb->query( $wpdb->prepare( "DELETE i FROM {$i} i JOIN {$c} c ON c.id = i.cupom_id WHERE i.status = 'cancelado' AND c.status <> 'utilizado' AND c.id IN ({$marcas})", $ids ) ); // phpcs:ignore
-	$wpdb->query( $wpdb->prepare( "DELETE FROM {$c} WHERE status <> 'utilizado' AND id IN ({$marcas}) AND NOT EXISTS (SELECT 1 FROM {$i} WHERE {$i}.cupom_id = {$c}.id)", $ids ) ); // phpcs:ignore
+	$wpdb->query( $wpdb->prepare( "DELETE i FROM {$i} i JOIN {$c} c ON c.id = i.cupom_id WHERE i.status = 'cancelado' AND c.status <> 'utilizado' AND c.origem = 'cortesia' AND c.id IN ({$marcas})", $ids ) ); // phpcs:ignore
+	$wpdb->query( $wpdb->prepare( "DELETE FROM {$c} WHERE status <> 'utilizado' AND origem = 'cortesia' AND id IN ({$marcas}) AND NOT EXISTS (SELECT 1 FROM {$i} WHERE {$i}.cupom_id = {$c}.id)", $ids ) ); // phpcs:ignore
 	$excluidos = (int) $wpdb->rows_affected;
 	$wpdb->query( 'COMMIT' );
 	return $excluidos;
@@ -432,6 +440,19 @@ function cortesias_inscricoes_confirmadas( $evento_id ) {
 			$evento_id
 		)
 	);
+}
+
+/** Recusa no formulário público o cupom de ingresso pago. Null se não for o caso. */
+function cortesias_recusa_pagante( $codigo, $evento_fixo = 0 ) {
+	if ( cortesias_rl_bloqueado() ) {
+		return null; // A resposta de limite vem do fluxo normal.
+	}
+	$cupom = cortesias_cupom_por_codigo( $codigo );
+	if ( ! $cupom || 'pagante' !== $cupom->origem || ( $evento_fixo && (int) $cupom->evento_id !== (int) $evento_fixo ) ) {
+		return null;
+	}
+	$msg = 'Este é um ingresso pago. Informe os participantes pelo link que o comprador recebeu por e-mail.';
+	return new WP_Error( 'cortesias_validacao', $msg, array( 'status' => 422, 'campos' => array( 'cupom' => $msg ) ) );
 }
 
 /**

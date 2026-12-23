@@ -45,7 +45,12 @@ function cortesias_rest_cupom( WP_REST_Request $req ) {
 		return new WP_Error( 'cortesias_sig', 'Formulário expirado. Recarregue a página e tente de novo.', array( 'status' => 400 ) );
 	}
 
-	$r = cortesias_consultar_cupom( isset( $p['cupom'] ) && is_scalar( $p['cupom'] ) ? (string) $p['cupom'] : '', $evento_fixo );
+	$codigo   = isset( $p['cupom'] ) && is_scalar( $p['cupom'] ) ? (string) $p['cupom'] : '';
+	$pagante = cortesias_recusa_pagante( $codigo, $evento_fixo );
+	if ( $pagante ) {
+		return $pagante;
+	}
+	$r = cortesias_consultar_cupom( $codigo, $evento_fixo );
 	if ( is_wp_error( $r ) ) {
 		return $r;
 	}
@@ -74,6 +79,11 @@ function cortesias_rest_inscricao( WP_REST_Request $req ) {
 	$dados  = array();
 	foreach ( $campos as $c ) {
 		$dados[ $c ] = isset( $p[ $c ] ) && is_scalar( $p[ $c ] ) ? (string) $p[ $c ] : '';
+	}
+
+	$pagante = cortesias_recusa_pagante( $dados['cupom'], $evento_fixo );
+	if ( $pagante ) {
+		return $pagante;
 	}
 
 	$inscricao = cortesias_registrar_inscricao( $dados, $evento_fixo, $lgpd_exigida );

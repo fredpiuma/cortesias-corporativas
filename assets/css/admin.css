@@ -10,3 +10,4 @@
 .cortesias-status-desativado { background: #f1f1f1; color: #50575e; }
 .cortesias-col-form input[type="text"] { width: 100%; }
 .cortesias-alerta { margin-top: 4px; font-size: 12px; color: #8a5300; }
+.cortesias-produtos { max-height: 180px; overflow: auto; border: 1px solid #dcdcde; padding: 6px 8px; margin-top: 4px; }

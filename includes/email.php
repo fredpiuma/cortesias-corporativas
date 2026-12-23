@@ -11,7 +11,9 @@ function cortesias_voucher_contexto( $inscricao, $modo = 'email' ) {
 		'inscricao'  => $inscricao,
 		'evento'     => $evento,
 		'cupom'      => $cupom,
-		'empresa'    => $cupom ? cortesias_cupom_empresa_nome( $cupom ) : $inscricao->empresa,
+		// No ingresso pago a empresa é a da cobrança do pedido.
+		'empresa'    => $cupom && 'pagante' !== $cupom->origem ? cortesias_cupom_empresa_nome( $cupom ) : $inscricao->empresa,
+		'pagante'    => $cupom && 'pagante' === $cupom->origem,
 		'cpf_qr'     => $cpf_qr,
 		'cpf_texto'  => cortesias_cpf_formatar( $inscricao->cpf ),
 		'logo_url'   => cortesias_opcao( 'logo_url' ),
@@ -43,7 +45,7 @@ function cortesias_enviar_voucher( $inscricao ) {
 
 	$cupom   = cortesias_cupom( $inscricao->cupom_id );
 	$png     = cortesias_qr_png( cortesias_qr_conteudo( $inscricao->cpf, $cupom ? $cupom->codigo : '' ) );
-	$assunto = str_replace( '{evento}', $evento->nome, cortesias_opcao( 'assunto' ) );
+	$assunto = str_replace( '{evento}', $evento->nome, cortesias_opcao( $cupom && 'pagante' === $cupom->origem ? 'assunto_ingresso' : 'assunto' ) );
 	$html    = cortesias_voucher_html( $inscricao, $png ? 'email' : 'email-sem-qr' );
 
 	$anexar_qr = function ( $phpmailer ) use ( $png ) {

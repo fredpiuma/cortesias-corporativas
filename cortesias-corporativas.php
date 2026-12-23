@@ -1,9 +1,9 @@
 <?php
 /**
  * Plugin Name:       Cortesias Corporativas
- * Description:       Cupons de gratuidade em lote por empresa parceira, formulário de inscrição com validação do cupom, voucher por e-mail com QR Code do CPF e exportação da lista para o totem.
+ * Description:       Cupons de gratuidade em lote por empresa parceira, ingressos pagos do WooCommerce, voucher por e-mail com QR Code do CPF e exportação da lista para o totem.
  * Plugin URI:        https://www.fredericodecastro.com.br/plugins/cortesias-corporativas/
- * Version:           1.3.0
+ * Version:           1.4.0
  * Requires at least: 6.3
  * Requires PHP:      7.4
  * Author:            Frederico de Castro
@@ -14,8 +14,8 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CORTESIAS_VERSION', '1.3.0' );
-define( 'CORTESIAS_DB_VERSION', '3' );
+define( 'CORTESIAS_VERSION', '1.4.0' );
+define( 'CORTESIAS_DB_VERSION', '4' );
 define( 'CORTESIAS_FILE', __FILE__ );
 define( 'CORTESIAS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CORTESIAS_URL', plugin_dir_url( __FILE__ ) );
@@ -31,6 +31,7 @@ require_once CORTESIAS_DIR . 'includes/voucher.php';
 require_once CORTESIAS_DIR . 'includes/exportar.php';
 require_once CORTESIAS_DIR . 'includes/rest.php';
 require_once CORTESIAS_DIR . 'includes/shortcode.php';
+require_once CORTESIAS_DIR . 'includes/pedidos.php';
 
 if ( is_admin() ) {
 	require_once CORTESIAS_DIR . 'includes/admin/menu.php';

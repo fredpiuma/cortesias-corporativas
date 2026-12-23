@@ -9,6 +9,7 @@ function cortesias_opcoes_padrao() {
 		'conteudo_qr'  => 'cpf_numeros',
 		'separador_qr' => '|',
 		'assunto'      => 'Seu voucher de cortesia - {evento}',
+		'assunto_ingresso' => 'Seu voucher de ingresso - {evento}',
 		'logo_url'     => '',
 		'instrucoes'   => 'Apresente o QR Code na portaria do evento, no celular ou impresso. Leve um documento com foto.',
 	);

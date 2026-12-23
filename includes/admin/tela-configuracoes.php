@@ -31,6 +31,7 @@ function cortesias_sanear_opcoes( $in ) {
 		'conteudo_qr'  => isset( $in['conteudo_qr'] ) && isset( cortesias_conteudos_qr()[ $in['conteudo_qr'] ] ) ? $in['conteudo_qr'] : $p['conteudo_qr'],
 		'separador_qr' => isset( $in['separador_qr'] ) && '' !== trim( $in['separador_qr'] ) ? mb_substr( preg_replace( '/[\r\n\s]/', '', wp_unslash( $in['separador_qr'] ) ), 0, 3 ) : $p['separador_qr'],
 		'assunto'     => isset( $in['assunto'] ) && '' !== trim( $in['assunto'] ) ? sanitize_text_field( $in['assunto'] ) : $p['assunto'],
+		'assunto_ingresso' => isset( $in['assunto_ingresso'] ) && '' !== trim( $in['assunto_ingresso'] ) ? sanitize_text_field( $in['assunto_ingresso'] ) : $p['assunto_ingresso'],
 		'logo_url'    => isset( $in['logo_url'] ) ? esc_url_raw( $in['logo_url'] ) : '',
 		'instrucoes'  => isset( $in['instrucoes'] ) ? sanitize_textarea_field( $in['instrucoes'] ) : $p['instrucoes'],
 	);
@@ -58,6 +59,9 @@ function cortesias_tela_configuracoes() {
 				<tr><th><label for="cortesias-assunto">Assunto do e-mail</label></th><td>
 					<input type="text" class="large-text" id="cortesias-assunto" name="cortesias_opcoes[assunto]" value="<?php echo esc_attr( $o['assunto'] ); ?>">
 					<p class="description">Use <code>{evento}</code> para o nome do evento.</p></td></tr>
+				<tr><th><label for="cortesias-assunto-ingresso">Assunto do e-mail de ingresso pago</label></th><td>
+					<input type="text" class="large-text" id="cortesias-assunto-ingresso" name="cortesias_opcoes[assunto_ingresso]" value="<?php echo esc_attr( $o['assunto_ingresso'] ); ?>">
+					<p class="description">Voucher dos pedidos do WooCommerce. Use <code>{evento}</code> para o nome do evento.</p></td></tr>
 				<tr><th><label for="cortesias-logo">URL do logo do e-mail</label></th><td>
 					<input type="url" class="large-text" id="cortesias-logo" name="cortesias_opcoes[logo_url]" value="<?php echo esc_attr( $o['logo_url'] ); ?>" placeholder="https://...">
 					<p class="description">Opcional. Use uma imagem PNG/JPG pública (preferência por logo claro, o cabeçalho é azul-escuro).</p></td></tr>

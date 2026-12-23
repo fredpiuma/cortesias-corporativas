@@ -31,7 +31,24 @@ function cortesias_tela_eventos() {
 	if ( is_array( $digitado ) && (int) $digitado['id'] === ( $editando ? (int) $editando->id : 0 ) ) {
 		delete_transient( $chave );
 		$form = array_merge( $form, array_intersect_key( $digitado, $form ) );
+	} else {
+		$digitado = array();
 	}
+
+	// Produtos de ingresso (só com WooCommerce e Participantes Ingresso).
+	$produtos = array();
+	$marcados = array();
+	$vinculos = cortesias_vinculos();
+	if ( function_exists( 'wc_get_product' ) && function_exists( 'pi_is_ticket' ) ) {
+		$ids = get_posts( array( 'post_type' => 'product', 'post_status' => array( 'publish', 'private', 'draft' ), 'numberposts' => -1, 'fields' => 'ids', 'orderby' => 'title', 'order' => 'ASC' ) );
+		foreach ( $ids as $pid ) {
+			if ( pi_is_ticket( $pid ) || isset( $vinculos[ $pid ] ) ) {
+				$produtos[ $pid ] = get_the_title( $pid );
+			}
+		}
+		$marcados = isset( $digitado['produtos'] ) ? $digitado['produtos'] : array_keys( $editando ? cortesias_vinculos( $editando->id ) : array() );
+	}
+	$nomes_eventos = wp_list_pluck( $eventos, 'nome', 'id' );
 	?>
 	<div class="wrap">
 		<h1>Eventos</h1>
@@ -113,12 +130,51 @@ function cortesias_tela_eventos() {
 							<option value="ativo" <?php selected( $form['status'], 'ativo' ); ?>>Ativo</option>
 							<option value="encerrado" <?php selected( $form['status'], 'encerrado' ); ?>>Encerrado</option>
 						</select></p>
+					<?php if ( $produtos ) : ?>
+						<fieldset><legend><strong>Produtos de ingresso que dão acesso</strong></legend>
+							<input type="hidden" name="com_produtos" value="1">
+							<div class="cortesias-produtos">
+							<?php foreach ( $produtos as $pid => $titulo ) : ?>
+								<?php $outro = isset( $vinculos[ $pid ] ) && ( ! $editando || (int) $vinculos[ $pid ]->evento_id !== (int) $editando->id ) ? (int) $vinculos[ $pid ]->evento_id : 0; ?>
+								<label><input type="checkbox" name="produtos[]" value="<?php echo (int) $pid; ?>" <?php checked( in_array( $pid, $marcados, true ) ); ?> <?php disabled( (bool) $outro ); ?>>
+									<?php echo esc_html( $titulo ); ?>
+									<?php if ( $outro ) : ?><em>(já vinculado a <?php echo esc_html( isset( $nomes_eventos[ $outro ] ) ? $nomes_eventos[ $outro ] : '#' . $outro ); ?>)</em><?php endif; ?>
+								</label><br>
+							<?php endforeach; ?>
+							</div>
+						</fieldset>
+						<p class="description">Só pedidos pagos depois do vínculo geram cupons sozinhos.</p>
+					<?php elseif ( function_exists( 'wc_get_product' ) ) : ?>
+						<p class="description">Para vender ingressos, ative o plugin Participantes Ingresso e tenha ao menos um produto de ingresso.</p>
+					<?php endif; ?>
 					<p class="description">Os horários valem no fuso do site (Configurações → Geral). O botão de agenda do voucher precisa de data, hora de início e hora de término.</p>
 					<?php submit_button( $editando ? 'Salvar evento' : 'Criar evento', 'primary', 'submit', false ); ?>
 					<?php if ( $editando ) : ?>
 						<a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=cortesias-eventos' ) ); ?>">Cancelar</a>
 					<?php endif; ?>
 				</form>
+
+				<?php if ( $editando && function_exists( 'wc_get_order' ) && cortesias_vinculos( $editando->id ) ) : ?>
+					<hr>
+					<h3>Pedidos antigos</h3>
+					<?php if ( empty( $_GET['antigos'] ) ) : // phpcs:ignore ?>
+						<p><a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=cortesias-eventos&editar=' . (int) $editando->id . '&antigos=1' ) ); ?>">Verificar pedidos pagos sem cupom</a></p>
+					<?php else : ?>
+						<?php $antigos = cortesias_pedidos_sem_cupom( $editando->id ); ?>
+						<?php if ( ! $antigos['pedidos'] ) : ?>
+							<p>Nenhum pedido pago sem cupom.</p>
+						<?php else : ?>
+							<?php $resumo = sprintf( 'Gerar %d cupom(ns) para %d pedido(s) pago(s) e enviar %d voucher(s) por e-mail agora?', $antigos['cupons'], count( $antigos['pedidos'] ), $antigos['vouchers'] ); ?>
+							<p><strong><?php echo (int) count( $antigos['pedidos'] ); ?></strong> pedido(s) pago(s) sem cupom: <strong><?php echo (int) $antigos['cupons']; ?></strong> cupom(ns), dos quais <strong><?php echo (int) $antigos['vouchers']; ?></strong> já têm participante preenchido e receberão o voucher.</p>
+							<form method="post" action="<?php echo esc_url( $base ); ?>" onsubmit="return confirm('<?php echo esc_js( $resumo ); ?>')">
+								<?php wp_nonce_field( 'cortesias_pedidos_antigos_' . (int) $editando->id ); ?>
+								<input type="hidden" name="action" value="cortesias_pedidos_antigos">
+								<input type="hidden" name="id" value="<?php echo (int) $editando->id; ?>">
+								<?php submit_button( 'Gerar cupons dos pedidos antigos', 'secondary', 'submit', false ); ?>
+							</form>
+						<?php endif; ?>
+					<?php endif; ?>
+				<?php endif; ?>
 			</div>
 		</div>
 	</div>

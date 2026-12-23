@@ -111,12 +111,19 @@ add_action(
 			$dados[ $campo ] = isset( $_POST[ $campo ] ) && is_string( $_POST[ $campo ] ) ? wp_unslash( $_POST[ $campo ] ) : '';
 		}
 
+		// Só mexe no vínculo se o formulário mostrou a lista de produtos.
+		$produtos = isset( $_POST['produtos'] ) && is_array( $_POST['produtos'] ) ? array_map( 'intval', $_POST['produtos'] ) : array();
+		$com_lista = ! empty( $_POST['com_produtos'] );
+
 		$res   = cortesias_evento_salvar( $id, $dados );
 		$volta = admin_url( 'admin.php?page=cortesias-eventos' );
 		if ( is_wp_error( $res ) ) {
 			// Guarda o que foi digitado para preencher o formulário de novo.
-			set_transient( 'cortesias_form_evento_' . get_current_user_id(), array_merge( $dados, array( 'id' => $id ) ), 5 * MINUTE_IN_SECONDS );
+			set_transient( 'cortesias_form_evento_' . get_current_user_id(), array_merge( $dados, array( 'id' => $id ), $com_lista ? array( 'produtos' => $produtos ) : array() ), 5 * MINUTE_IN_SECONDS );
 			cortesias_voltar( $id ? add_query_arg( 'editar', $id, $volta ) : $volta, $res->get_error_message(), 'error' );
+		}
+		if ( $com_lista ) {
+			cortesias_evento_definir_produtos( $res, $produtos );
 		}
 		cortesias_voltar( $volta, $id ? 'Evento atualizado.' : 'Evento criado.' );
 	}
@@ -143,6 +150,23 @@ add_action(
 			cortesias_voltar( $volta, is_wp_error( $r ) ? $r->get_error_message() : 'Evento excluído.', is_wp_error( $r ) ? 'error' : 'success' );
 		}
 		cortesias_voltar( $volta );
+	}
+);
+
+add_action(
+	'admin_post_cortesias_pedidos_antigos',
+	function () {
+		$id = isset( $_POST['id'] ) ? (int) $_POST['id'] : 0;
+		cortesias_autorizar( 'cortesias_pedidos_antigos_' . $id );
+		if ( function_exists( 'set_time_limit' ) ) {
+			set_time_limit( 0 );
+		}
+		$cupons  = 0;
+		$pedidos = cortesias_pedidos_sem_cupom( $id );
+		foreach ( $pedidos['pedidos'] as $order_id ) {
+			$cupons += cortesias_pedido_sincronizar( $order_id, $id );
+		}
+		cortesias_voltar( admin_url( 'admin.php?page=cortesias-eventos&editar=' . $id ), $cupons . ' cupom(ns) gerado(s) para ' . count( $pedidos['pedidos'] ) . ' pedido(s).' );
 	}
 );
 
@@ -215,14 +239,14 @@ add_action(
 				cortesias_voltar( $volta, is_wp_error( $r ) ? $r->get_error_message() : 'Cupom devolvido: a inscrição foi cancelada e o código está disponível de novo.', is_wp_error( $r ) ? 'error' : 'success' );
 				break;
 			case 'desativar':
-				cortesias_voltar( $volta, cortesias_cupons_definir_status( array( $id ), 'desativado' ) ? 'Cupom desativado.' : 'Só cupons disponíveis podem ser desativados.', 'success' );
+				cortesias_voltar( $volta, cortesias_cupons_definir_status( array( $id ), 'desativado' ) ? 'Cupom desativado.' : 'Só cupons de cortesia disponíveis podem ser desativados.', 'success' );
 				break;
 			case 'reativar':
-				cortesias_voltar( $volta, cortesias_cupons_definir_status( array( $id ), 'disponivel' ) ? 'Cupom reativado.' : 'Este cupom não está desativado.', 'success' );
+				cortesias_voltar( $volta, cortesias_cupons_definir_status( array( $id ), 'disponivel' ) ? 'Cupom reativado.' : 'Só cupons de cortesia desativados podem ser reativados.', 'success' );
 				break;
 			case 'excluir':
 				$ok = cortesias_cupons_excluir( array( $id ) );
-				cortesias_voltar( $volta, $ok ? 'Cupom excluído.' : 'Cupons utilizados (com inscrição confirmada) não podem ser excluídos. Devolva o cupom antes.', $ok ? 'success' : 'error' );
+				cortesias_voltar( $volta, $ok ? 'Cupom excluído.' : 'Cupons utilizados (com inscrição confirmada) e de ingresso pago não podem ser excluídos.', $ok ? 'success' : 'error' );
 				break;
 			case 'reenviar':
 				$i = cortesias_inscricao_confirmada_do_cupom( $id );
