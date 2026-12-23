@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.5.0] - 2026-12-23
+
+- Nova tela **Cortesias → Inscritos**: cortesias e ingressos pagos juntos, uma linha por vaga, com as confirmadas e as pendentes (cupom ainda disponível ou ingresso pago sem participante). Cupons desativados e inscrições canceladas não aparecem.
+- Filtros por evento, tipo, situação e empresa (para pagantes, a empresa de cobrança do pedido) e busca por nome, CPF, e-mail, cupom ou número do pedido.
+- Cada linha de ingresso pago traz o link do pedido e o nome e e-mail do comprador, para cobrar o preenchimento das vagas pendentes.
+- Exportação CSV e Excel do que está filtrado, com todas as páginas.
+- A tela avisa quando o evento filtrado tem pedidos pagos antigos ainda sem cupons. Nada é gerado nem enviado sozinho.
+- A verificação de pedidos pagos sem cupom ficou mais rápida: pedidos já processados não são mais carregados.
+
 ## [1.4.0] - 2026-12-23
 
 - **Ingressos pagos do WooCommerce** (opcional; precisa do plugin Participantes Ingresso). Em **Cortesias → Eventos**, escolha os produtos de ingresso de cada evento. Cada pedido pago depois do vínculo gera um cupom `PAGOXXXXXX` por participante.

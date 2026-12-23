@@ -11,3 +11,8 @@
 .cortesias-col-form input[type="text"] { width: 100%; }
 .cortesias-alerta { margin-top: 4px; font-size: 12px; color: #8a5300; }
 .cortesias-produtos { max-height: 180px; overflow: auto; border: 1px solid #dcdcde; padding: 6px 8px; margin-top: 4px; }
+.cortesias-status-pendente { background: #fcf0e3; color: #8a5300; }
+.cortesias-rolagem { overflow-x: auto; }
+@media screen and (min-width: 783px) {
+	.cortesias-rolagem table.wp-list-table { table-layout: auto; min-width: 1600px; }
+}

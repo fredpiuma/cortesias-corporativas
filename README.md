@@ -38,6 +38,13 @@ Requer WordPress 6.3+, PHP 7.4+ e a extensão GD (ou Imagick) para o QR Code.
    - O formulário não pede a empresa: ela vem do cupom.
 5. **Cortesias → Cupons**: acompanhe o uso, devolva, desative, reenvie voucher e exporte os inscritos para o totem (escolha o evento no filtro).
 6. **Cortesias → Configurações**: formato do CPF no QR/planilha, assunto, logo e instruções do e-mail.
+7. **Cortesias → Inscritos**: veja quem vai ao evento, somando cortesias e ingressos pagos.
+   - Uma linha por vaga: **Confirmado** (com participante) ou **Pendente** (cupom ainda disponível ou ingresso pago sem participante).
+   - Filtre por evento, tipo, situação, empresa (parte do nome) e busque por nome, CPF, e-mail, cupom ou número do pedido (`#123` procura só o pedido).
+   - **Exportar (CSV)** e **Exportar (Excel)** levam o que está filtrado, com todas as páginas.
+   - Pedidos pagos antes do vínculo do produto só aparecem depois de gerados os cupons; a tela avisa quando houver. Sem o WooCommerce ativo, a lista mostra só as cortesias.
+
+A lista de inscritos não substitui a exportação para o totem, que continua na tela **Cupons**.
 
 ### Ingressos pagos (WooCommerce, opcional)
 

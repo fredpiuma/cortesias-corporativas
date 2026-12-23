@@ -432,9 +432,12 @@ function cortesias_pedidos_sem_cupom( $evento_id ) {
 		return $r;
 	}
 	$marcas = implode( ',', array_fill( 0, count( $produtos ), '%d' ) );
-	$ids    = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT oi.order_id FROM {$wpdb->prefix}woocommerce_order_items oi JOIN {$wpdb->prefix}woocommerce_order_itemmeta m ON m.order_item_id = oi.order_item_id AND m.meta_key = '_product_id' WHERE oi.order_item_type = 'line_item' AND m.meta_value IN ({$marcas}) ORDER BY oi.order_id", $produtos ) ); // phpcs:ignore
+	$tc     = cortesias_tabela( 'cupons' );
+	// Itens que já têm cupom ficam fora da consulta, para não carregar os pedidos já processados.
+	$ids    = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT oi.order_id FROM {$wpdb->prefix}woocommerce_order_items oi JOIN {$wpdb->prefix}woocommerce_order_itemmeta m ON m.order_item_id = oi.order_item_id AND m.meta_key = '_product_id' WHERE oi.order_item_type = 'line_item' AND m.meta_value IN ({$marcas}) AND NOT EXISTS (SELECT 1 FROM {$tc} c WHERE c.pedido_id = oi.order_id AND c.item_id = oi.order_item_id AND c.origem = 'pagante') ORDER BY oi.order_id", $produtos ) ); // phpcs:ignore
+	$pagos  = $ids ? cortesias_pedidos_pagos( $ids ) : array();
 
-	foreach ( $ids as $id ) {
+	foreach ( array_keys( $pagos ) as $id ) {
 		$order = wc_get_order( $id );
 		if ( ! $order instanceof WC_Order || ! in_array( $order->get_status(), wc_get_is_paid_statuses(), true ) ) {
 			continue;

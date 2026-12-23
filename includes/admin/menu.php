@@ -6,6 +6,7 @@ require_once CORTESIAS_DIR . 'includes/admin/tela-eventos.php';
 require_once CORTESIAS_DIR . 'includes/admin/tela-gerar.php';
 require_once CORTESIAS_DIR . 'includes/admin/tela-cupons.php';
 require_once CORTESIAS_DIR . 'includes/admin/tela-configuracoes.php';
+require_once CORTESIAS_DIR . 'includes/admin/tela-inscritos.php';
 
 /* ---------- Menu ---------- */
 
@@ -14,6 +15,7 @@ add_action(
 	function () {
 		$hook = add_menu_page( 'Cortesias Corporativas', 'Cortesias', CORTESIAS_CAP, 'cortesias', 'cortesias_tela_cupons', 'dashicons-tickets-alt', 30 );
 		add_submenu_page( 'cortesias', 'Cupons', 'Cupons', CORTESIAS_CAP, 'cortesias', 'cortesias_tela_cupons' );
+		add_submenu_page( 'cortesias', 'Inscritos', 'Inscritos', CORTESIAS_CAP, 'cortesias-inscritos', 'cortesias_tela_inscritos' );
 		add_submenu_page( 'cortesias', 'Gerar cupons', 'Gerar cupons', CORTESIAS_CAP, 'cortesias-gerar', 'cortesias_tela_gerar' );
 		add_submenu_page( 'cortesias', 'Empresas', 'Empresas', CORTESIAS_CAP, 'cortesias-empresas', 'cortesias_tela_empresas' );
 		add_submenu_page( 'cortesias', 'Eventos', 'Eventos', CORTESIAS_CAP, 'cortesias-eventos', 'cortesias_tela_eventos' );
