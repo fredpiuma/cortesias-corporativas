@@ -3,7 +3,7 @@
  * Plugin Name:       Cortesias Corporativas
  * Description:       Cupons de gratuidade em lote por empresa parceira, formulário de inscrição com validação do cupom, voucher por e-mail com QR Code do CPF e exportação da lista para o totem.
  * Plugin URI:        https://www.fredericodecastro.com.br/plugins/cortesias-corporativas/
- * Version:           1.2.2
+ * Version:           1.3.0
  * Requires at least: 6.3
  * Requires PHP:      7.4
  * Author:            Frederico de Castro
@@ -14,8 +14,8 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CORTESIAS_VERSION', '1.2.2' );
-define( 'CORTESIAS_DB_VERSION', '2' );
+define( 'CORTESIAS_VERSION', '1.3.0' );
+define( 'CORTESIAS_DB_VERSION', '3' );
 define( 'CORTESIAS_FILE', __FILE__ );
 define( 'CORTESIAS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CORTESIAS_URL', plugin_dir_url( __FILE__ ) );
@@ -25,6 +25,7 @@ require_once CORTESIAS_DIR . 'includes/helpers.php';
 require_once CORTESIAS_DIR . 'includes/install.php';
 require_once CORTESIAS_DIR . 'includes/dados.php';
 require_once CORTESIAS_DIR . 'includes/qrcode.php';
+require_once CORTESIAS_DIR . 'includes/agenda.php';
 require_once CORTESIAS_DIR . 'includes/email.php';
 require_once CORTESIAS_DIR . 'includes/voucher.php';
 require_once CORTESIAS_DIR . 'includes/exportar.php';

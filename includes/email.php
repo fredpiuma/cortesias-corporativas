@@ -17,6 +17,7 @@ function cortesias_voucher_contexto( $inscricao, $modo = 'email' ) {
 		'logo_url'   => cortesias_opcao( 'logo_url' ),
 		'instrucoes' => cortesias_opcao( 'instrucoes' ),
 		'link'       => cortesias_voucher_url( $inscricao ),
+		'agenda'     => cortesias_agenda_links( $evento, $inscricao ),
 		'qr_src'     => 'email' === $modo ? 'cid:cortesias-qrcode' : cortesias_qr_data_uri( $cpf_qr ),
 		'modo'       => $modo,
 	);

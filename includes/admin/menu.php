@@ -105,16 +105,18 @@ add_action(
 	'admin_post_cortesias_evento_salvar',
 	function () {
 		cortesias_autorizar( 'cortesias_evento_salvar' );
-		$id  = isset( $_POST['id'] ) ? (int) $_POST['id'] : 0;
-		$res = cortesias_evento_salvar(
-			$id,
-			isset( $_POST['nome'] ) ? wp_unslash( $_POST['nome'] ) : '',
-			isset( $_POST['data_evento'] ) ? sanitize_text_field( wp_unslash( $_POST['data_evento'] ) ) : '',
-			isset( $_POST['status'] ) ? sanitize_key( wp_unslash( $_POST['status'] ) ) : 'ativo'
-		);
+		$id    = isset( $_POST['id'] ) ? (int) $_POST['id'] : 0;
+		$dados = array();
+		foreach ( array( 'nome', 'status', 'data_evento', 'hora_inicio', 'data_termino', 'hora_termino', 'local_nome', 'local_endereco' ) as $campo ) {
+			$dados[ $campo ] = isset( $_POST[ $campo ] ) && is_string( $_POST[ $campo ] ) ? wp_unslash( $_POST[ $campo ] ) : '';
+		}
+
+		$res   = cortesias_evento_salvar( $id, $dados );
 		$volta = admin_url( 'admin.php?page=cortesias-eventos' );
 		if ( is_wp_error( $res ) ) {
-			cortesias_voltar( $volta, $res->get_error_message(), 'error' );
+			// Guarda o que foi digitado para preencher o formulário de novo.
+			set_transient( 'cortesias_form_evento_' . get_current_user_id(), array_merge( $dados, array( 'id' => $id ) ), 5 * MINUTE_IN_SECONDS );
+			cortesias_voltar( $id ? add_query_arg( 'editar', $id, $volta ) : $volta, $res->get_error_message(), 'error' );
 		}
 		cortesias_voltar( $volta, $id ? 'Evento atualizado.' : 'Evento criado.' );
 	}

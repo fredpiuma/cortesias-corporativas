@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.3.0] - 2026-12-23
+
+- Cada evento pode ter hora de início, data e hora de término, nome e endereço do local (**Cortesias → Eventos**). Todos são opcionais; data de término vazia vale como o mesmo dia do início. A data que os eventos já tinham passa a ser a data de início.
+- Novo botão **Adicionar na Agenda** (Google Agenda) e link **Outlook ou Apple (.ics)** no voucher, no e-mail e na página. Aparecem quando o evento tem data, hora de início e hora de término.
+- O voucher mostra o horário e o local do evento quando preenchidos.
+- A lista de eventos mostra período e local e avisa o que falta para o botão de agenda aparecer.
+- Ao salvar um evento com término antes do início (ou outro erro), o painel explica o problema e mantém o que foi digitado.
+- Os horários seguem o fuso configurado no site. A agenda não recebe o CPF nem outros dados do participante.
+
 ## [1.2.2] - 2026-12-09
 
 - O plugin agora é open source (GPL-2.0-or-later) e está publicado no GitHub, com o zip de instalação em cada release.

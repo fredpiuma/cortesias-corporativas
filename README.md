@@ -28,7 +28,7 @@ Requer WordPress 6.3+, PHP 7.4+ e a extensão GD (ou Imagick) para o QR Code.
 
 ## Uso
 
-1. **Cortesias → Eventos**: cadastre o evento.
+1. **Cortesias → Eventos**: cadastre o evento. Data, horários e local são opcionais, mas o voucher só mostra o botão **Adicionar na Agenda** (e o link `.ics` para Outlook ou Apple) com data de início, hora de início e hora de término preenchidas. Os horários valem no fuso do site (**Configurações → Geral**).
 2. **Cortesias → Empresas**: cadastre a empresa parceira com o nome e o prefixo dos cupons (ex.: `BRAD`).
 3. **Cortesias → Gerar cupons**: escolha o evento, a empresa e a quantidade. Baixe o CSV do lote para enviar à empresa.
 4. Coloque `[sl_validador_cupom]` numa página (widget Shortcode do Elementor).

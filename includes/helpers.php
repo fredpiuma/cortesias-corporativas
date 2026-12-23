@@ -117,6 +117,11 @@ function cortesias_data_br( $mysql, $com_hora = true ) {
 	return $ts ? gmdate( $com_hora ? 'd/m/Y H:i' : 'd/m/Y', $ts ) : '';
 }
 
+/** Data no formato AAAA-MM-DD e existente no calendário. */
+function cortesias_data_valida( $v ) {
+	return 1 === preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/', (string) $v, $m ) && checkdate( (int) $m[2], (int) $m[3], (int) $m[1] );
+}
+
 /* ---------- Códigos de cupom ---------- */
 
 function cortesias_normalizar_nick( $nick ) {

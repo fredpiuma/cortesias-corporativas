@@ -9,6 +9,29 @@ function cortesias_tela_eventos() {
 	$editando  = $editar_id ? cortesias_evento( $editar_id ) : null;
 	$eventos   = cortesias_eventos_com_contagens();
 	$base      = admin_url( 'admin-post.php' );
+
+	// Valores do formulário: os do evento em edição ou, após um erro, o que foi digitado.
+	$form  = array(
+		'nome'           => '',
+		'status'         => 'ativo',
+		'data_evento'    => '',
+		'hora_inicio'    => '',
+		'data_termino'   => '',
+		'hora_termino'   => '',
+		'local_nome'     => '',
+		'local_endereco' => '',
+	);
+	if ( $editando ) {
+		$form = array_merge( $form, array_intersect_key( array_map( 'strval', (array) $editando ), $form ) );
+		$form['hora_inicio']  = substr( $form['hora_inicio'], 0, 5 );
+		$form['hora_termino'] = substr( $form['hora_termino'], 0, 5 );
+	}
+	$chave    = 'cortesias_form_evento_' . get_current_user_id();
+	$digitado = get_transient( $chave );
+	if ( is_array( $digitado ) && (int) $digitado['id'] === ( $editando ? (int) $editando->id : 0 ) ) {
+		delete_transient( $chave );
+		$form = array_merge( $form, array_intersect_key( $digitado, $form ) );
+	}
 	?>
 	<div class="wrap">
 		<h1>Eventos</h1>
@@ -17,11 +40,11 @@ function cortesias_tela_eventos() {
 			<div class="cortesias-col-lista">
 				<table class="widefat striped">
 					<thead><tr>
-						<th>Evento</th><th>Data</th><th>Status</th><th>Cupons</th><th>Disp.</th><th>Usados</th><th>Desat.</th><th>Ações</th>
+						<th>Evento</th><th>Período</th><th>Local</th><th>Status</th><th>Cupons</th><th>Disp.</th><th>Usados</th><th>Desat.</th><th>Ações</th>
 					</tr></thead>
 					<tbody>
 					<?php if ( ! $eventos ) : ?>
-						<tr><td colspan="8">Nenhum evento cadastrado.</td></tr>
+						<tr><td colspan="9">Nenhum evento cadastrado.</td></tr>
 					<?php endif; ?>
 					<?php foreach ( $eventos as $e ) : ?>
 						<?php
@@ -33,7 +56,14 @@ function cortesias_tela_eventos() {
 						?>
 						<tr>
 							<td><strong><?php echo esc_html( $e->nome ); ?></strong></td>
-							<td><?php echo esc_html( cortesias_data_br( $e->data_evento, false ) ); ?></td>
+							<td>
+								<?php echo esc_html( cortesias_evento_quando( $e ) ); ?>
+								<?php $faltam = cortesias_evento_faltando( $e ); ?>
+								<?php if ( $faltam ) : ?>
+									<div class="cortesias-alerta">Falta <?php echo esc_html( 1 === count( $faltam ) ? $faltam[0] : implode( ', ', array_slice( $faltam, 0, -1 ) ) . ' e ' . end( $faltam ) ); ?>: sem isso o botão de agenda não aparece no voucher.</div>
+								<?php endif; ?>
+							</td>
+							<td><?php echo esc_html( cortesias_evento_local( $e ) ); ?></td>
 							<td><?php echo esc_html( cortesias_status_rotulo( $e->status ) ); ?></td>
 							<td><?php echo (int) $e->total; ?></td>
 							<td><?php echo (int) $e->disponiveis; ?></td>
@@ -64,14 +94,26 @@ function cortesias_tela_eventos() {
 					<input type="hidden" name="action" value="cortesias_evento_salvar">
 					<input type="hidden" name="id" value="<?php echo (int) ( $editando ? $editando->id : 0 ); ?>">
 					<p><label for="cortesias-ev-nome"><strong>Nome do evento</strong></label><br>
-						<input type="text" class="regular-text" id="cortesias-ev-nome" name="nome" required maxlength="190" value="<?php echo esc_attr( $editando ? $editando->nome : '' ); ?>" placeholder="Security Leaders Nacional"></p>
-					<p><label for="cortesias-ev-data"><strong>Data</strong></label><br>
-						<input type="date" id="cortesias-ev-data" name="data_evento" value="<?php echo esc_attr( $editando ? $editando->data_evento : '' ); ?>"></p>
+						<input type="text" id="cortesias-ev-nome" name="nome" class="regular-text" required maxlength="190" placeholder="Security Leaders Nacional" value="<?php echo esc_attr( $form['nome'] ); ?>"></p>
+					<p><label for="cortesias-ev-data"><strong>Data de início</strong></label><br>
+						<input type="date" id="cortesias-ev-data" name="data_evento" value="<?php echo esc_attr( $form['data_evento'] ); ?>"></p>
+					<p><label for="cortesias-ev-hora"><strong>Hora de início</strong></label><br>
+						<input type="time" id="cortesias-ev-hora" name="hora_inicio" value="<?php echo esc_attr( $form['hora_inicio'] ); ?>"></p>
+					<p><label for="cortesias-ev-data-fim"><strong>Data de término</strong></label><br>
+						<input type="date" id="cortesias-ev-data-fim" name="data_termino" value="<?php echo esc_attr( $form['data_termino'] ); ?>"><br>
+						<span class="description">Vazia = mesmo dia do início.</span></p>
+					<p><label for="cortesias-ev-hora-fim"><strong>Hora de término</strong></label><br>
+						<input type="time" id="cortesias-ev-hora-fim" name="hora_termino" value="<?php echo esc_attr( $form['hora_termino'] ); ?>"></p>
+					<p><label for="cortesias-ev-local"><strong>Nome do local</strong></label><br>
+						<input type="text" id="cortesias-ev-local" name="local_nome" class="regular-text" maxlength="190" value="<?php echo esc_attr( $form['local_nome'] ); ?>"></p>
+					<p><label for="cortesias-ev-endereco"><strong>Endereço do local</strong></label><br>
+						<input type="text" id="cortesias-ev-endereco" name="local_endereco" class="regular-text" maxlength="255" value="<?php echo esc_attr( $form['local_endereco'] ); ?>"></p>
 					<p><label for="cortesias-ev-status"><strong>Status</strong></label><br>
 						<select id="cortesias-ev-status" name="status">
-							<option value="ativo" <?php selected( $editando ? $editando->status : 'ativo', 'ativo' ); ?>>Ativo</option>
-							<option value="encerrado" <?php selected( $editando ? $editando->status : '', 'encerrado' ); ?>>Encerrado</option>
+							<option value="ativo" <?php selected( $form['status'], 'ativo' ); ?>>Ativo</option>
+							<option value="encerrado" <?php selected( $form['status'], 'encerrado' ); ?>>Encerrado</option>
 						</select></p>
+					<p class="description">Os horários valem no fuso do site (Configurações → Geral). O botão de agenda do voucher precisa de data, hora de início e hora de término.</p>
 					<?php submit_button( $editando ? 'Salvar evento' : 'Criar evento', 'primary', 'submit', false ); ?>
 					<?php if ( $editando ) : ?>
 						<a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=cortesias-eventos' ) ); ?>">Cancelar</a>

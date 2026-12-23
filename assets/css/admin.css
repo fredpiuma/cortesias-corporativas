@@ -8,3 +8,5 @@
 .cortesias-status-disponivel { background: #e6f4ea; color: #1a7f37; }
 .cortesias-status-utilizado { background: #e8f0fe; color: #1a4fb4; }
 .cortesias-status-desativado { background: #f1f1f1; color: #50575e; }
+.cortesias-col-form input[type="text"] { width: 100%; }
+.cortesias-alerta { margin-top: 4px; font-size: 12px; color: #8a5300; }

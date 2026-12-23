@@ -35,28 +35,71 @@ function cortesias_eventos_com_contagens() {
 	);
 }
 
-function cortesias_evento_salvar( $id, $nome, $data, $status ) {
+/**
+ * Cria ou atualiza o evento.
+ *
+ * @param array $d nome, status, data_evento (início), hora_inicio, data_termino, hora_termino,
+ *                 local_nome, local_endereco. Só o nome é obrigatório.
+ * @return int|WP_Error
+ */
+function cortesias_evento_salvar( $id, array $d ) {
 	global $wpdb;
-	$t      = cortesias_tabela( 'eventos' );
-	$nome   = trim( wp_strip_all_tags( $nome ) );
-	$status = in_array( $status, array( 'ativo', 'encerrado' ), true ) ? $status : 'ativo';
-	$data   = preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) $data ) ? $data : null;
+	$t = cortesias_tabela( 'eventos' );
+	$v = array();
+	foreach ( array( 'nome', 'status', 'data_evento', 'hora_inicio', 'data_termino', 'hora_termino', 'local_nome', 'local_endereco' ) as $campo ) {
+		$v[ $campo ] = trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( isset( $d[ $campo ] ) ? (string) $d[ $campo ] : '' ) ) );
+	}
 
-	if ( '' === $nome ) {
+	if ( '' === $v['nome'] ) {
 		return new WP_Error( 'cortesias_nome', 'Informe o nome do evento.' );
 	}
+	$datas = array( 'data_evento' => 'Data de início', 'data_termino' => 'Data de término' );
+	foreach ( $datas as $campo => $rotulo ) {
+		if ( '' !== $v[ $campo ] && ! cortesias_data_valida( $v[ $campo ] ) ) {
+			return new WP_Error( 'cortesias_data', $rotulo . ' inválida.' );
+		}
+	}
+	$horas = array( 'hora_inicio' => 'Hora de início', 'hora_termino' => 'Hora de término' );
+	foreach ( $horas as $campo => $rotulo ) {
+		if ( '' !== $v[ $campo ] && ! preg_match( '/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/', $v[ $campo ] ) ) {
+			return new WP_Error( 'cortesias_hora', $rotulo . ' inválida.' );
+		}
+		$v[ $campo ] = substr( $v[ $campo ], 0, 5 );
+	}
+	if ( '' !== $v['data_termino'] && '' === $v['data_evento'] ) {
+		return new WP_Error( 'cortesias_periodo', 'Informe a data de início (ou apague a data de término).' );
+	}
+	if ( '' !== $v['data_evento'] ) {
+		$fim = '' !== $v['data_termino'] ? $v['data_termino'] : $v['data_evento'];
+		if ( $fim < $v['data_evento'] ) {
+			return new WP_Error( 'cortesias_periodo', 'A data de término não pode ser anterior à data de início.' );
+		}
+		if ( '' !== $v['hora_inicio'] && '' !== $v['hora_termino'] && $fim . $v['hora_termino'] <= $v['data_evento'] . $v['hora_inicio'] ) {
+			return new WP_Error( 'cortesias_periodo', 'O término do evento deve ser depois do início. Confira as datas e os horários.' );
+		}
+	}
+
 	$dados = array(
-		'nome'        => mb_substr( $nome, 0, 190 ),
-		'data_evento' => $data,
-		'status'      => $status,
+		'nome'           => mb_substr( $v['nome'], 0, 190 ),
+		'status'         => in_array( $v['status'], array( 'ativo', 'encerrado' ), true ) ? $v['status'] : 'ativo',
+		'data_evento'    => '' !== $v['data_evento'] ? $v['data_evento'] : null,
+		'hora_inicio'    => '' !== $v['hora_inicio'] ? $v['hora_inicio'] . ':00' : null,
+		'data_termino'   => '' !== $v['data_termino'] ? $v['data_termino'] : null,
+		'hora_termino'   => '' !== $v['hora_termino'] ? $v['hora_termino'] . ':00' : null,
+		'local_nome'     => mb_substr( $v['local_nome'], 0, 190 ),
+		'local_endereco' => mb_substr( $v['local_endereco'], 0, 255 ),
 	);
 	if ( $id ) {
-		$wpdb->update( $t, $dados, array( 'id' => (int) $id ) );
-		return (int) $id;
+		$ok = $wpdb->update( $t, $dados, array( 'id' => (int) $id ) );
+	} else {
+		$dados['criado_em'] = current_time( 'mysql' );
+		$ok                 = $wpdb->insert( $t, $dados );
+		$id                 = $wpdb->insert_id;
 	}
-	$dados['criado_em'] = current_time( 'mysql' );
-	$wpdb->insert( $t, $dados );
-	return (int) $wpdb->insert_id;
+	if ( false === $ok ) {
+		return new WP_Error( 'cortesias_erro', 'Não foi possível salvar o evento.' );
+	}
+	return (int) $id;
 }
 
 function cortesias_evento_definir_status( $id, $status ) {

@@ -1,7 +1,7 @@
 <?php
 /**
  * Voucher: e-mail (CID) e página web.
- * Variáveis: $ctx (inscricao, evento, cupom, empresa, cpf_texto, logo_url, instrucoes, link, qr_src, modo).
+ * Variáveis: $ctx (inscricao, evento, cupom, empresa, cpf_texto, logo_url, instrucoes, link, agenda, qr_src, modo).
  */
 defined( 'ABSPATH' ) || exit;
 
@@ -9,7 +9,8 @@ $i    = $ctx['inscricao'];
 $ev   = $ctx['evento'];
 $web  = 'web' === $ctx['modo'];
 $esc  = 'esc_html';
-$data = $ev && $ev->data_evento ? cortesias_data_br( $ev->data_evento, false ) : '';
+$data = $ev ? cortesias_evento_quando( $ev ) : '';
+$local = $ev ? cortesias_evento_local( $ev ) : '';
 $cor  = '#0b2447';
 
 $linhas = array(
@@ -52,6 +53,7 @@ $linhas = array(
 			<div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#cbd5e1;">Voucher de cortesia</div>
 			<div style="font-size:24px;line-height:30px;font-weight:bold;color:#ffffff;margin-top:6px;"><?php echo esc_html( $ev ? $ev->nome : '' ); ?></div>
 			<?php if ( $data ) : ?><div style="font-size:15px;color:#e2e8f0;margin-top:6px;"><?php echo esc_html( $data ); ?></div><?php endif; ?>
+			<?php if ( $local ) : ?><div style="font-size:14px;line-height:20px;color:#cbd5e1;margin-top:4px;"><?php echo esc_html( $local ); ?></div><?php endif; ?>
 		</td></tr>
 
 		<tr><td style="padding:24px 28px 8px;">
@@ -75,6 +77,13 @@ $linhas = array(
 				<div style="font-size:15px;color:#111827;border:2px dashed #9ca3af;border-radius:6px;padding:16px;">Apresente o CPF <strong><?php echo esc_html( $ctx['cpf_texto'] ); ?></strong> na portaria.</div>
 			<?php endif; ?>
 		</td></tr>
+
+		<?php if ( $ctx['agenda'] ) : ?>
+		<tr class="nao-imprimir"><td align="center" class="nao-imprimir" style="padding:16px 28px 0;">
+			<a href="<?php echo esc_url( $ctx['agenda']['google'] ); ?>" target="_blank" rel="noopener noreferrer" style="display:inline-block;border:2px solid <?php echo esc_attr( $cor ); ?>;color:<?php echo esc_attr( $cor ); ?>;text-decoration:none;font-size:15px;font-weight:bold;padding:10px 22px;border-radius:6px;margin:4px 8px;">Adicionar na Agenda</a>
+			<a href="<?php echo esc_url( $ctx['agenda']['ics'] ); ?>" style="display:inline-block;color:<?php echo esc_attr( $cor ); ?>;font-size:14px;text-decoration:underline;margin:4px 8px;">Outlook ou Apple (.ics)</a>
+		</td></tr>
+		<?php endif; ?>
 
 		<?php if ( $ctx['instrucoes'] ) : ?>
 		<tr><td style="padding:16px 28px 8px;font-size:14px;line-height:21px;color:#374151;"><?php echo nl2br( esc_html( $ctx['instrucoes'] ) ); ?></td></tr>
